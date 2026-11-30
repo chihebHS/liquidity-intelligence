@@ -46,6 +46,27 @@ def connect(settings: Settings, *, database: str | None = None, autocommit: bool
     )
 
 
+def connect_agent(settings: Settings, *, query_timeout_s: int = 30) -> Any:
+    """Read-only connection used by the agents: the database itself enforces what the
+    agent may read (marts and forecast schemas), whatever SQL the model writes."""
+    sql = settings.sql
+    if settings.is_local:
+        auth = (
+            f"UID={sql.agent_user};PWD={sql.agent_password.get_secret_value()};"
+            "TrustServerCertificate=yes"
+        )
+    else:
+        auth = "Authentication=ActiveDirectoryMsi;Encrypt=yes"
+    conn = pyodbc.connect(
+        f"DRIVER={{{odbc_driver(sql.driver)}}};SERVER={sql.server},{sql.port};"
+        f"DATABASE={sql.database};{auth};ApplicationIntent=ReadOnly",
+        autocommit=True,
+        timeout=15,
+    )
+    conn.timeout = query_timeout_s  # per-query timeout
+    return conn
+
+
 def ensure_database(settings: Settings) -> bool:
     """Create the warehouse database, its schemas and the agent's read-only login
     (local stack only: on Azure they are created by Terraform)."""

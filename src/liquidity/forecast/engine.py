@@ -71,7 +71,7 @@ SCENARIOS: dict[str, Scenario] = {
         Scenario("sales_down_15", "New sales 15% below the base forecast.", sales_factor=0.85),
         Scenario(
             "key_account_default",
-            "The largest debtor pays half of its open invoices 60 days late, never pays the "
+            "The largest debtor pays 50% of its open invoices 60 days late, never pays the "
             "rest and stops ordering.",
             key_account_haircut=0.5,
             key_account_extra_delay_days=60,

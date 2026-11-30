@@ -75,7 +75,10 @@ class LlmSettings(BaseModel):
     # Small classifier screening user questions for prompt injection.
     guard_model: str = "meta-llama/llama-prompt-guard-2-86m"
     temperature: float = 0.0
-    requests_per_minute: int = 25
+    # Groq free tier: 8 000 tokens per minute and 1 000 requests per day, per model.
+    tokens_per_minute: int = 8000
+    # live: call the API; record: call and store responses; replay: stored responses only.
+    mode: Literal["live", "record", "replay"] = "live"
 
     @property
     def enabled(self) -> bool:

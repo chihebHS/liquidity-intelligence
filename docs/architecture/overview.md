@@ -19,11 +19,11 @@ ask questions in plain language to agents whose answers are checked by an evalua
 | Warehouse | SQL Server 2022 container | Azure SQL Database serverless (free offer) | done |
 | Modelling | dbt (`dbt-sqlserver`): staging → intermediate → marts | same, Container Apps job | done |
 | Forecast | receipts-and-disbursements engine, 4 scenarios, rolling backtest (`forecast` schema) | same | done |
-| Agents | LangGraph; SQL analyst (read-only marts), forecaster | same | planned |
-| LLM | Groq free tier (OpenAI-compatible API) | same | config ready |
+| Agents | LangGraph; SQL analyst (read-only marts), forecaster (treasury note) | same | done |
+| LLM | Groq free tier: gpt-oss-120b, gpt-oss-20b, prompt guard; Qwen as judge | same | done |
 | Evaluation | pytest golden set, numeric tolerance, backtest MAPE, LLM judge | CI gate | planned |
 | Observability | structured logs, OpenTelemetry | Application Insights | planned |
-| Security | read-only agent login, secrets in `.env` | Managed identity, Key Vault, Entra auth | partial |
+| Security | read-only agent login, SQL guard, prompt-injection classifier, secrets in `.env` | Managed identity, Key Vault, Entra auth | partial |
 
 ## Warehouse schemas
 

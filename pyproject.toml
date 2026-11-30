@@ -21,6 +21,8 @@ dependencies = [
     "defusedxml>=0.7.1",
     "dbt-core>=1.9,<1.11",
     "dbt-sqlserver>=1.9",
+    "langgraph>=1.2.24",
+    "sqlglot>=30.35.0",
 ]
 
 [project.scripts]
@@ -56,6 +58,8 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF", "DTZ"]
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106"]
+# Typographic spaces and minus signs are the point of these grounding tests.
+"tests/unit/test_agent_guardrails.py" = ["S101", "RUF001"]
 # Azurite's development key and the local SQL Server password are public, documented defaults.
 "src/liquidity/common/config.py" = ["S105"]
 # Synthetic data generator: reproducibility matters, not cryptographic randomness.

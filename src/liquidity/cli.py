@@ -116,6 +116,52 @@ def _backtest(args: argparse.Namespace) -> int:
     return 0
 
 
+def _ask(args: argparse.Namespace) -> int:
+    from liquidity.agents.audit import log_answer
+    from liquidity.agents.catalog import load_catalog
+    from liquidity.agents.llm import LlmClient
+    from liquidity.agents.sql_agent import SqlAnalyst
+
+    settings = get_settings()
+    llm = LlmClient(settings.llm)
+    answer = SqlAnalyst(settings, llm, load_catalog(settings)).ask(args.question)
+    log_answer(settings, "sql_analyst", answer)
+    print(answer.answer)
+    if args.show_sql and answer.sql:
+        print(f"\n-- SQL ({answer.attempts} attempt(s), tables {', '.join(answer.tables)})")
+        print(answer.sql)
+    flag = (
+        ("grounded" if answer.grounded else f"UNGROUNDED {answer.ungrounded}")
+        if answer.status == "answered"
+        else "no figures"
+    )
+    tokens = answer.prompt_tokens + answer.completion_tokens
+    print(f"\n[{answer.status}, {flag}, {tokens} tokens, {answer.latency_ms / 1000:.1f} s]")
+    return 0 if answer.status in ("answered", "unanswerable", "refused") else 1
+
+
+def _brief(args: argparse.Namespace) -> int:
+    from liquidity.agents.audit import save_note
+    from liquidity.agents.forecaster import Forecaster
+    from liquidity.agents.llm import LlmClient
+
+    settings = get_settings()
+    note = Forecaster(settings, LlmClient(settings.llm)).write_note(args.language)
+    save_note(settings, note)
+    out = Path(args.out)
+    out.mkdir(parents=True, exist_ok=True)
+    path = out / f"treasury_note_{note.origin or 'latest'}_{args.language}.md"
+    path.write_text(note.markdown + "\n", encoding="utf-8")
+    print(note.markdown)
+    issues = note.ungrounded + [f"missing {s}" for s in note.missing_sections]
+    verdict = "grounded" if note.grounded else f"ISSUES {issues}"
+    tokens = note.prompt_tokens + note.completion_tokens
+    print(
+        f"\n[{note.status}, {verdict}, {tokens} tokens, {note.latency_ms / 1000:.1f} s] -> {path}"
+    )
+    return 0 if note.status == "drafted" else 1
+
+
 def _runs(args: argparse.Namespace) -> int:
     from liquidity.common.sql import connect
 
@@ -228,6 +274,16 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("backtest", help="rolling-origin backtest of the cash forecast")
     p.add_argument("--origins", type=int, default=12)
     p.set_defaults(func=_backtest)
+
+    p = sub.add_parser("ask", help="ask the finance analyst agent a question")
+    p.add_argument("question")
+    p.add_argument("--show-sql", action="store_true")
+    p.set_defaults(func=_ask)
+
+    p = sub.add_parser("brief", help="write the weekly treasury note (forecaster agent)")
+    p.add_argument("--language", default="fr", choices=["fr", "en"])
+    p.add_argument("--out", default="data/reports")
+    p.set_defaults(func=_brief)
 
     p = sub.add_parser("runs", help="show the latest ingestion runs")
     p.add_argument("--limit", type=int, default=15)

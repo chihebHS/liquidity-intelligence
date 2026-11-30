@@ -20,6 +20,8 @@ written and validated but not deployed by default
   [docs/metrics.md](docs/metrics.md)
 - Forecast: 13-week cash forecast with scenarios and a rolling backtest
   ([ADR 0005](docs/adr/0005-cash-forecast.md))
+- Agents: SQL analyst and forecaster on Groq, with layered guardrails and grounding
+  checks ([ADR 0006](docs/adr/0006-agents.md))
 
 ## Quickstart
 
@@ -39,6 +41,8 @@ uv run liquidity transform build                 # dbt: staging -> marts + 126 c
 uv run liquidity transform docs generate         # dbt docs and lineage (dbt/target)
 uv run liquidity forecast                        # 13-week cash forecast, 4 scenarios
 uv run liquidity backtest                        # accuracy over 12 past origins
+uv run liquidity ask "Quel est le DSO actuel ?" --show-sql   # analyst agent (Groq key)
+uv run liquidity brief --language fr             # weekly treasury note (forecaster agent)
 uv run pytest                                    # unit + integration tests
 ```
 
@@ -104,6 +108,24 @@ On the default extract (origin 31 October 2026, cash 16.8 M EUR):
 Backtest over 12 origins: receipts error 10.0 % (WAPE), week-13 cash error 11.4 %; the
 seasonal model beats the naive benchmark. A unit test gates forecast accuracy.
 
+## Agents
+
+**SQL analyst**: plain-language questions answered with one read-only SQL query on the
+marts and forecast views. Example (live run, French):
+
+> *Quelle est la marge brute des 6 derniers mois et a-t-elle baissé par rapport à l'an dernier ?*
+> Mai à octobre 2026 : 26,8 % à 26,9 %, contre 30,9 % à 31,1 % un an plus tôt pour mai à
+> août... la tendance générale est à la baisse. (one self-join query on
+> `mart_income_statement_monthly`, 3 221 tokens, every figure checked against the result)
+
+**Forecaster**: writes the weekly treasury note (summary, liquidity, 13-week forecast,
+risks, macro and central-bank news, recommendations, forecast reliability) from a fact
+pack read with the same read-only login. News is screened for relevance by a small model.
+
+**Guardrails**: prompt-injection classifier, SQL static guard (one SELECT, allowed schemas
+only), read-only login with DENY on writes, query timeout and row cap, numeric grounding
+check with one revision, full audit log (`audit.agent_runs`).
+
 ## The simulated company
 
 *Arvel Distribution SAS*: ~90 M EUR revenue, ~420 customers in 8 countries (EUR, USD,
@@ -133,6 +155,7 @@ src/liquidity/
   ingestion/       contracts, validation, lake, warehouse loader, audit, market sources
   transform.py     runs dbt with the platform settings
   forecast/        point-in-time data, forecast engine, scenarios, backtest, storage
+  agents/          LLM client, catalog, SQL guard, grounding, analyst and forecaster graphs
   common/          settings, storage and SQL clients
   cli.py           `liquidity` command
 tests/unit/        fast tests (accounting invariants, money, calendar, export)
@@ -150,6 +173,6 @@ docs/              architecture and decision records (ADR)
 2. ✅ Ingestion: ERP extract and market APIs → lake and warehouse (contracts, quarantine, idempotence)
 3. ✅ dbt models and financial KPIs, reconciliation tests
 4. ✅ 13-week cash forecast, scenarios, backtest
-5. Agents: SQL analyst and forecaster (Groq)
+5. ✅ Agents: SQL analyst and forecaster (Groq), guardrails, grounding
 6. Evaluation suite in CI
 7. Terraform for Azure (manual deployment only), observability, user interface
