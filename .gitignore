@@ -48,3 +48,4 @@ Thumbs.db
 functions/local.settings.json
 functions/dist/
 functions/.python_packages/
+dbt/.user.yml
