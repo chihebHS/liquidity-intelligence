@@ -1,0 +1,211 @@
+version: 2
+
+# Curated layer read by finance users and by the analyst agent (read-only login).
+# Every description below is also the semantic documentation the agent receives, so it
+# states units, sign conventions and grain explicitly.
+
+models:
+  # ------------------------------------------------------------------- core
+  - name: dim_date
+    description: Calendar (one row per day) with French public holidays and business days.
+    columns:
+      - name: date_day
+        data_tests: [unique, not_null]
+
+  - name: dim_account
+    description: Chart of accounts (French PCG). statement is BS or PL.
+    columns:
+      - name: account_number
+        data_tests: [unique, not_null]
+
+  - name: dim_customer
+    description: One row per customer. segment is strategic, core or long_tail.
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+
+  - name: dim_supplier
+    description: One row per supplier.
+    columns:
+      - name: supplier_id
+        data_tests: [unique, not_null]
+
+  - name: fct_gl_lines
+    description: >
+      General ledger lines (one row per entry line). Amounts in EUR. net_debit_eur is
+      debit minus credit (positive = debit).
+    columns:
+      - name: gl_line_key
+        data_tests: [unique, not_null]
+
+  - name: fct_ar_invoices
+    description: >
+      Sales invoices with settlement status at the extract date. Amounts in EUR, VAT
+      included (gross). open_amount_eur is what the customer still owes. days_overdue is
+      0 when not overdue. aging_bucket is settled, not_due, 01-30, 31-60, 61-90 or 90+.
+    columns:
+      - name: invoice_id
+        data_tests: [unique, not_null]
+      - name: open_amount_eur
+        data_tests:
+          - non_negative
+      - name: aging_bucket
+        data_tests:
+          - accepted_values: {arguments: {values: [settled, not_due, "01-30", "31-60", "61-90", "90+"]}}
+
+  - name: fct_ap_invoices
+    description: Supplier invoices and their payment, EUR, VAT included.
+    columns:
+      - name: invoice_id
+        data_tests: [unique, not_null]
+
+  - name: fct_bank_transactions
+    description: >
+      Bank statement lines. amount_eur is signed (positive = cash in). cash_flow_section is
+      operating or financing (debt service).
+    columns:
+      - name: bank_tx_id
+        data_tests: [unique, not_null]
+
+  # ---------------------------------------------------------------- finance
+  - name: fct_cash_position_daily
+    description: Bank balance at the end of every day from the opening date to the extract date.
+    columns:
+      - name: date_day
+        data_tests: [unique, not_null]
+
+  - name: mart_income_statement_monthly
+    description: >
+      Monthly income statement in EUR. Revenue and costs are positive numbers;
+      net_income_eur = ebitda - interest + fx_result - income tax. Margins are fractions
+      (0.27 = 27 %).
+    columns:
+      - name: month_start
+        data_tests: [unique, not_null]
+
+  - name: mart_balance_sheet_monthly
+    description: >
+      Month-end balance sheet in EUR (positive amounts). period_end is the month end, or
+      the extract date for the last month.
+    columns:
+      - name: month_start
+        data_tests: [unique, not_null]
+
+  - name: mart_working_capital_monthly
+    description: >
+      Working-capital KPIs at each month end on a trailing 90-day window. dso_days,
+      dpo_days, dio_days, cash_conversion_cycle_days are in days;
+      trade_working_capital_eur (BFR) = receivables + inventory - payables.
+      Use rows with is_full_window = 1 for comparisons.
+    columns:
+      - name: month_start
+        data_tests: [unique, not_null]
+
+  - name: mart_cash_flow_monthly
+    description: >
+      Monthly cash flow (direct method) from the bank statement, EUR. Outflows are
+      negative. free_cash_flow_eur = operating_cash_flow_eur (no capital expenditure).
+    columns:
+      - name: month_start
+        data_tests: [unique, not_null]
+
+  - name: mart_liquidity_monthly
+    description: >
+      Liquidity at each month end: cash, undrawn revolving facility, total liquidity, net
+      debt (negative = net cash) and liquidity_cover_months (total liquidity divided by
+      the average monthly operating outflows of the last 3 months).
+    columns:
+      - name: month_start
+        data_tests: [unique, not_null]
+
+  # ------------------------------------------------------------------- risk
+  - name: mart_ar_aging
+    description: Open receivables by customer and aging bucket at the extract date, EUR.
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+
+  - name: mart_customer_risk
+    description: >
+      Credit risk per customer at the extract date: open and overdue exposure (EUR),
+      share of total receivables, credit-limit use, average days paid after due date in the
+      last 90 days versus the 90 days before, risk_level (high, medium, low) and
+      risk_reasons. Percentages are fractions.
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+      - name: risk_level
+        data_tests:
+          - accepted_values: {arguments: {values: [high, medium, low]}}
+
+  # ----------------------------------------------------------------- market
+  - name: mart_macro_monthly
+    description: >
+      Monthly averages of macro series (long format): ECBDFR ECB deposit rate,
+      IR3TIB01EZM156N euro 3-month interbank rate, IRLTLT01FRM156N French 10-year yield,
+      CP0000EZ19M086NEST euro area HICP index, BAMLHE00EHYIEY euro high-yield yield,
+      DGS10 US 10-year yield, DCOILBRENTEU Brent (USD), VIXCLS volatility index.
+    data_tests:
+      - unique_combination: {arguments: {columns: [series_id, month_start]}}
+
+  - name: mart_fx_rates_daily
+    description: ECB reference rates (units per EUR) next to the ERP rates, gap in basis points.
+
+  - name: mart_commodity_monthly
+    description: Copper and aluminium monthly prices (USD per tonne) with month and year changes.
+
+  - name: mart_news
+    description: ECB and Federal Reserve press releases and speeches.
+    columns:
+      - name: article_id
+        data_tests: [unique, not_null]
+
+unit_tests:
+  - name: aging_buckets_and_status
+    description: Settlement status, days overdue and aging bucket of sales invoices.
+    model: fct_ar_invoices
+    given:
+      - input: ref('stg_erp__current_extract')
+        rows:
+          - {extract_id: x, as_of_date: "2026-10-31", ingested_at: "2026-11-01 00:00:00"}
+      - input: ref('stg_erp__ar_invoices')
+        rows:
+          - {invoice_id: paid, customer_id: c, issue_date: "2026-08-01", due_date: "2026-09-15",
+             currency_code: EUR, gross_amount: 120, net_amount_eur: 100, vat_amount_eur: 20,
+             gross_amount_eur: 120, written_off_date: null}
+          - {invoice_id: late45, customer_id: c, issue_date: "2026-08-01",
+             due_date: "2026-09-16", currency_code: EUR, gross_amount: 120,
+             net_amount_eur: 100, vat_amount_eur: 20, gross_amount_eur: 120,
+             written_off_date: null}
+          - {invoice_id: half, customer_id: c, issue_date: "2026-10-01", due_date: "2026-11-15",
+             currency_code: EUR, gross_amount: 120, net_amount_eur: 100, vat_amount_eur: 20,
+             gross_amount_eur: 120, written_off_date: null}
+          - {invoice_id: lost, customer_id: c, issue_date: "2025-12-01", due_date: "2026-01-15",
+             currency_code: EUR, gross_amount: 120, net_amount_eur: 100, vat_amount_eur: 20,
+             gross_amount_eur: 120, written_off_date: "2026-07-15"}
+      - input: ref('int_ar_settlements')
+        rows:
+          - {invoice_id: paid, cleared_eur: 120, received_eur: 121, receipt_count: 1,
+             first_receipt_date: "2026-09-20", last_receipt_date: "2026-09-20",
+             written_off_amount_eur: 0}
+          - {invoice_id: late45, cleared_eur: 0, received_eur: 0, receipt_count: 0,
+             first_receipt_date: null, last_receipt_date: null, written_off_amount_eur: 0}
+          - {invoice_id: half, cleared_eur: 60, received_eur: 60, receipt_count: 1,
+             first_receipt_date: "2026-10-20", last_receipt_date: "2026-10-20",
+             written_off_amount_eur: 0}
+          - {invoice_id: lost, cleared_eur: 0, received_eur: 0, receipt_count: 0,
+             first_receipt_date: null, last_receipt_date: null, written_off_amount_eur: 120}
+    expect:
+      # every row lists the same columns (the SQL Server adapter unions them)
+      rows:
+        - {invoice_id: paid, open_amount_eur: 0, settlement_status: paid, days_overdue: 0,
+           aging_bucket: settled, days_to_collect: 50, days_paid_after_due: 5}
+        - {invoice_id: late45, open_amount_eur: 120, settlement_status: open,
+           days_overdue: 45, aging_bucket: "31-60", days_to_collect: null,
+           days_paid_after_due: null}
+        - {invoice_id: half, open_amount_eur: 60, settlement_status: partially_paid,
+           days_overdue: 0, aging_bucket: not_due, days_to_collect: null,
+           days_paid_after_due: null}
+        - {invoice_id: lost, open_amount_eur: 0, settlement_status: written_off,
+           days_overdue: 0, aging_bucket: settled, days_to_collect: null,
+           days_paid_after_due: null}

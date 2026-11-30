@@ -1,0 +1,28 @@
+# Credentials come from the environment (the `liquidity transform` command sets them from
+# the same settings as the rest of the platform). Defaults match the local Docker stack.
+liquidity:
+  target: "{{ env_var('LIQ_ENV', 'local') }}"
+  outputs:
+    local:
+      type: sqlserver
+      driver: "{{ env_var('LIQ_SQL__DRIVER', 'ODBC Driver 18 for SQL Server') }}"
+      server: "{{ env_var('LIQ_SQL__SERVER', 'localhost') }}"
+      port: "{{ env_var('LIQ_SQL__PORT', '14330') | as_number }}"
+      database: "{{ env_var('LIQ_SQL__DATABASE', 'liquidity') }}"
+      schema: marts
+      user: "{{ env_var('LIQ_SQL__USER', 'sa') }}"
+      password: "{{ env_var('LIQ_SQL__PASSWORD', 'Liquidity!Local1') }}"
+      encrypt: true
+      trust_cert: true
+      threads: 4
+    azure:
+      type: sqlserver
+      driver: "ODBC Driver 18 for SQL Server"
+      server: "{{ env_var('LIQ_SQL__SERVER') }}"
+      port: 1433
+      database: "{{ env_var('LIQ_SQL__DATABASE', 'liquidity') }}"
+      schema: marts
+      authentication: ActiveDirectoryMsi
+      encrypt: true
+      trust_cert: false
+      threads: 4

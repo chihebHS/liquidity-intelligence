@@ -66,6 +66,12 @@ def _ingest_market(args: argparse.Namespace) -> int:
     return 1 if failed else 0
 
 
+def _transform(args: argparse.Namespace) -> int:
+    from liquidity.transform import run_dbt
+
+    return 0 if run_dbt(get_settings(), [args.command_name, *args.dbt_args]) else 1
+
+
 def _runs(args: argparse.Namespace) -> int:
     from liquidity.common.sql import connect
 
@@ -157,6 +163,11 @@ def build_parser() -> argparse.ArgumentParser:
         choices=["all", "ecb", "fred", "alpha_vantage", "central_bank_news"],
     )
     p.set_defaults(func=_ingest_market)
+
+    p = sub.add_parser("transform", help="run dbt (build, run, test, docs...) on the warehouse")
+    p.add_argument("command_name", nargs="?", default="build", help="dbt command (default: build)")
+    p.add_argument("dbt_args", nargs=argparse.REMAINDER, help="extra dbt arguments")
+    p.set_defaults(func=_transform)
 
     p = sub.add_parser("runs", help="show the latest ingestion runs")
     p.add_argument("--limit", type=int, default=15)

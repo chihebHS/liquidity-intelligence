@@ -16,8 +16,8 @@ ask questions in plain language to agents whose answers are checked by an evalua
 | Ingestion | `liquidity ingest` CLI | Azure Functions (timer and blob triggers) | done |
 | Lake (landing / bronze / quarantine) | Azurite | ADLS Gen2 | done |
 | Contracts and quality | YAML contracts, quarantine, manifest checks, quality gate | same | done |
-| Warehouse | SQL Server 2022 container | Azure SQL Database serverless (free offer) | raw + audit loaded |
-| Modelling | dbt (`dbt-sqlserver`): staging → intermediate → marts | same, Container Apps job | planned |
+| Warehouse | SQL Server 2022 container | Azure SQL Database serverless (free offer) | done |
+| Modelling | dbt (`dbt-sqlserver`): staging → intermediate → marts | same, Container Apps job | done |
 | Forecast | statsforecast 13-week baseline + scenarios | same | planned |
 | Agents | LangGraph; SQL analyst (read-only marts), forecaster | same | planned |
 | LLM | Groq free tier (OpenAI-compatible API) | same | config ready |

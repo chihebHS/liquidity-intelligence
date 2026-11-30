@@ -1,0 +1,90 @@
+version: 2
+
+models:
+  - name: stg_erp__current_extract
+    description: The ERP extract in force (latest as-of date, then latest load). One row.
+    columns:
+      - name: extract_id
+        data_tests: [not_null, unique]
+
+  - name: stg_erp__customers
+    columns:
+      - name: customer_id
+        data_tests: [unique, not_null]
+      - name: segment
+        data_tests:
+          - accepted_values: {arguments: {values: [strategic, core, long_tail]}}
+
+  - name: stg_erp__suppliers
+    columns:
+      - name: supplier_id
+        data_tests: [unique, not_null]
+
+  - name: stg_erp__chart_of_accounts
+    columns:
+      - name: account_number
+        data_tests: [unique, not_null]
+
+  - name: stg_erp__ar_invoices
+    columns:
+      - name: invoice_id
+        data_tests: [unique, not_null]
+      - name: customer_id
+        data_tests:
+          - relationships: {arguments: {to: ref('stg_erp__customers'), field: customer_id}}
+
+  - name: stg_erp__ar_receipts
+    columns:
+      - name: receipt_id
+        data_tests: [unique, not_null]
+      - name: invoice_id
+        data_tests:
+          - relationships: {arguments: {to: ref('stg_erp__ar_invoices'), field: invoice_id}}
+      - name: bank_tx_id
+        data_tests:
+          - relationships: {arguments: {to: ref('stg_erp__bank_transactions'), field: bank_tx_id}}
+
+  - name: stg_erp__ap_invoices
+    columns:
+      - name: invoice_id
+        data_tests: [unique, not_null]
+      - name: supplier_id
+        data_tests:
+          - relationships: {arguments: {to: ref('stg_erp__suppliers'), field: supplier_id}}
+
+  - name: stg_erp__ap_payments
+    columns:
+      - name: payment_id
+        data_tests: [unique, not_null]
+      - name: invoice_id
+        data_tests:
+          - unique  # one payment per supplier invoice in this ERP
+          - relationships: {arguments: {to: ref('stg_erp__ap_invoices'), field: invoice_id}}
+
+  - name: stg_erp__gl_entries
+    columns:
+      - name: gl_line_key
+        data_tests: [unique, not_null]
+      - name: account_number
+        data_tests:
+          - relationships: {arguments: {to: ref('stg_erp__chart_of_accounts'), field: account_number}}
+      - name: journal_code
+        data_tests:
+          - accepted_values: {arguments: {values: [AN, VE, AC, BQ, PA, OD]}}
+
+  - name: stg_erp__bank_transactions
+    columns:
+      - name: bank_tx_id
+        data_tests: [unique, not_null]
+      - name: cash_category
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: [customer_receipt, supplier_payment, payroll, rent, tax,
+                         debt_service, bank_fees]
+
+  - name: stg_market__macro_observations
+    columns:
+      - name: series_id
+        data_tests:
+          - relationships: {arguments: {to: ref('stg_market__macro_series'), field: series_id}}

@@ -15,6 +15,9 @@ written and validated but not deployed by default
   tested on every commit ([ADR 0002](docs/adr/0002-synthetic-erp.md))
 - Ingestion: data contracts, quarantine, idempotent loads and audit trail
   ([ADR 0003](docs/adr/0003-ingestion-contracts-quarantine.md))
+- Modelling: dbt financial marts reconciled to the ledger
+  ([ADR 0004](docs/adr/0004-dbt-financial-marts.md)); KPI definitions in
+  [docs/metrics.md](docs/metrics.md)
 
 ## Quickstart
 
@@ -30,6 +33,8 @@ uv run liquidity doctor                          # connectivity check
 uv run liquidity ingest erp                      # extract -> landing, bronze, raw SQL (~45 s)
 uv run liquidity ingest market                   # ECB, FRED, Alpha Vantage, central bank news
 uv run liquidity runs                            # audit trail of the latest runs
+uv run liquidity transform build                 # dbt: staging -> marts + 126 checks (~25 s)
+uv run liquidity transform docs generate         # dbt docs and lineage (dbt/target)
 uv run pytest                                    # unit + integration tests
 ```
 
@@ -54,6 +59,26 @@ Each source is checked against a YAML data contract (`contracts/`). Invalid rows
 quarantine with the broken rules; a bad extract is rejected as a whole; a table with more
 than 5 % bad rows stops the run. Re-running is always safe. Azure Functions triggers
 (`functions/`) wrap the same code for a scheduled cloud deployment.
+
+## Financial marts
+
+| Mart | Content |
+|---|---|
+| `mart_working_capital_monthly` | BFR, DSO, DPO, DIO, cash conversion cycle |
+| `mart_income_statement_monthly` | revenue, gross margin, EBITDA, net income |
+| `mart_balance_sheet_monthly` | month-end balance sheet |
+| `mart_cash_flow_monthly` | direct-method cash flow, free cash flow |
+| `mart_liquidity_monthly` | cash + undrawn facility, net debt, liquidity cover |
+| `mart_customer_risk`, `mart_ar_aging` | exposure, concentration, delay trend, risk level |
+| `mart_macro_monthly`, `mart_fx_rates_daily`, `mart_commodity_monthly`, `mart_news` | market context |
+
+Every build reconciles the AR and AP sub-ledgers and the bank statement to the general
+ledger, checks that the balance sheet balances and that net income equals the change in
+equity. An end-to-end test recomputes the KPIs in Python and compares them to the cent.
+
+What the marts show on the default extract: gross margin falls from 31 % to 26.8 % after
+the September 2025 supplier price increase, and the key account in distress is the only
+large customer rated high risk (39 % of its exposure overdue, 11.5 % of receivables).
 
 ## The simulated company
 
@@ -82,11 +107,13 @@ price inflation from September 2025.
 src/liquidity/
   erp_simulator/   synthetic ERP: business processes, ledger, export, defect injection
   ingestion/       contracts, validation, lake, warehouse loader, audit, market sources
+  transform.py     runs dbt with the platform settings
   common/          settings, storage and SQL clients
   cli.py           `liquidity` command
 tests/unit/        fast tests (accounting invariants, money, calendar, export)
 tests/integration/ tests against the Docker stack
 contracts/         data contracts (YAML)
+dbt/               dbt project: staging, intermediate, marts, reconciliation tests
 functions/         Azure Functions triggers (not deployed by default)
 docker/            local emulator stack
 docs/              architecture and decision records (ADR)
@@ -96,7 +123,7 @@ docs/              architecture and decision records (ADR)
 
 1. ✅ Foundation: repository, CI, local stack, ERP simulator
 2. ✅ Ingestion: ERP extract and market APIs → lake and warehouse (contracts, quarantine, idempotence)
-3. dbt models and financial KPIs, data tests
+3. ✅ dbt models and financial KPIs, reconciliation tests
 4. 13-week cash forecast
 5. Agents: SQL analyst and forecaster (Groq)
 6. Evaluation suite in CI

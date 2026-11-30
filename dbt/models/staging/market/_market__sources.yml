@@ -1,0 +1,15 @@
+version: 2
+
+sources:
+  - name: market
+    description: External data loaded incrementally by `liquidity ingest market`.
+    schema: raw
+    loaded_at_field: _ingested_at
+    freshness:
+      warn_after: {count: 4, period: day}
+    tables:
+      - {name: market_ecb_fx_rates, description: ECB reference rates (units per EUR).}
+      - {name: market_macro_series, description: FRED series metadata.}
+      - {name: market_macro_observations, description: FRED observations.}
+      - {name: market_commodity_prices, description: Copper and aluminium monthly prices.}
+      - {name: market_news_articles, description: ECB and Fed press releases and speeches.}

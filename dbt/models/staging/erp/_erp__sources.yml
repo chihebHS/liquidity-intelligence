@@ -1,0 +1,25 @@
+version: 2
+
+sources:
+  - name: erp
+    description: >
+      ERP extract tables loaded by `liquidity ingest erp` (contract-valid rows only; see
+      contracts/erp.yaml). Every load is tagged with `_extract_id`; staging keeps the
+      extract currently in force.
+    schema: raw
+    loaded_at_field: _ingested_at
+    freshness:
+      warn_after: {count: 35, period: day}
+    tables:
+      - {name: erp_chart_of_accounts}
+      - {name: erp_customers}
+      - {name: erp_suppliers}
+      - {name: erp_ar_invoices}
+      - {name: erp_ar_receipts}
+      - {name: erp_ap_invoices}
+      - {name: erp_ap_payments}
+      - {name: erp_gl_entries}
+      - {name: erp_bank_accounts}
+      - {name: erp_bank_transactions}
+      - {name: erp_fx_rates}
+      - {name: erp_credit_facilities}

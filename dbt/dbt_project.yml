@@ -1,0 +1,51 @@
+name: liquidity
+version: "1.0.0"
+config-version: 2
+profile: liquidity
+
+model-paths: ["models"]
+macro-paths: ["macros"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+target-path: "target"
+clean-targets: ["target", "dbt_packages"]
+
+flags:
+  require_explicit_package_overrides_for_builtin_materializations: true
+  # Opt in to the adapter's upcoming defaults: real T-SQL transactions around each model
+  # (a failed statement rolls back the earlier ones) and native string types.
+  dbt_sqlserver_use_dbt_transactions: true
+  dbt_sqlserver_use_native_string_types: true
+
+vars:
+  # Days used by the working-capital ratios (trailing window).
+  kpi_window_days: 90
+  # Overdue share above which a customer is flagged.
+  risk_overdue_share_threshold: 0.30
+  # Increase in average payment delay (days) that flags a customer.
+  risk_delay_increase_days: 15
+
+models:
+  liquidity:
+    +persist_docs: {relation: true, columns: true}
+    staging:
+      +schema: staging
+      +materialized: view
+      market:
+        +tags: [market]
+    intermediate:
+      +schema: intermediate
+      +materialized: table
+    marts:
+      +schema: marts
+      +materialized: table
+      market:
+        +tags: [market]
+
+seeds:
+  liquidity:
+    +schema: staging
+
+data_tests:
+  +severity: error
+  +store_failures: false
