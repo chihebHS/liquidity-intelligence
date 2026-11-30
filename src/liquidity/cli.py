@@ -47,6 +47,18 @@ def _ingest_erp(args: argparse.Namespace) -> int:
     return 0
 
 
+def _ingest_erp_drop(args: argparse.Namespace) -> int:
+    from liquidity.ingestion.erp import ingest_from_drop
+
+    try:
+        run = ingest_from_drop(get_settings(), args.extract, force=args.force)
+    except Exception as exc:
+        print(f"[ingest erp-drop] FAILED: {type(exc).__name__}: {exc}")
+        return 2
+    print(f"[ingest erp-drop] {run.status} run={run.run_id} source={run.source} {run.message}")
+    return 0
+
+
 def _ingest_market(args: argparse.Namespace) -> int:
     from liquidity.ingestion.market import ingest_source, sources
 
@@ -185,6 +197,26 @@ def _eval(args: argparse.Namespace) -> int:
     return 0
 
 
+def _ui(args: argparse.Namespace) -> int:
+    import subprocess
+
+    app = Path(__file__).parent / "ui" / "app.py"
+    cmd = [
+        sys.executable,
+        "-m",
+        "streamlit",
+        "run",
+        str(app),
+        "--server.port",
+        str(args.port),
+        "--server.headless",
+        "true",
+        "--browser.gatherUsageStats",
+        "false",
+    ]
+    return subprocess.call(cmd)  # noqa: S603  (fixed argument list, no shell)
+
+
 def _runs(args: argparse.Namespace) -> int:
     from liquidity.common.sql import connect
 
@@ -269,6 +301,12 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("path", nargs="?", default="data/erp/2026-10-31")
     p.add_argument("--force", action="store_true", help="reload even if already loaded")
     p.set_defaults(func=_ingest_erp)
+    p = ingest_sub.add_parser(
+        "erp-drop", help="ingest the latest extract in the erp-drop container"
+    )
+    p.add_argument("--extract", default=None, help="folder name (default: most recent)")
+    p.add_argument("--force", action="store_true")
+    p.set_defaults(func=_ingest_erp_drop)
     p = ingest_sub.add_parser("market", help="incremental market, macro and news ingestion")
     p.add_argument(
         "--source",
@@ -321,6 +359,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--gate", action="store_true", help="exit 1 if a threshold is missed")
     p.set_defaults(func=_eval)
 
+    p = sub.add_parser("ui", help="start the web interface (Streamlit)")
+    p.add_argument("--port", type=int, default=8501)
+    p.set_defaults(func=_ui)
+
     p = sub.add_parser("runs", help="show the latest ingestion runs")
     p.add_argument("--limit", type=int, default=15)
     p.set_defaults(func=_runs)
@@ -333,9 +375,15 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
+    from liquidity.common.observability import setup, span
+
     args = build_parser().parse_args(argv)
+    setup("cli")
     func: Callable[[argparse.Namespace], int] = args.func
-    return func(args)
+    with span(f"cli.{args.command}") as current:
+        code = func(args)
+        current.set_attribute("liquidity.exit_code", code)
+    return code
 
 
 if __name__ == "__main__":

@@ -36,6 +36,7 @@ from liquidity.agents.grounding import ungrounded_figures
 from liquidity.agents.llm import LlmClient, LlmError, LlmResponse
 from liquidity.agents.sqlguard import UnsafeSqlError, validate_sql
 from liquidity.common.config import Settings
+from liquidity.common.observability import traced
 from liquidity.common.sql import connect_agent
 
 MAX_ROWS = 200
@@ -331,6 +332,16 @@ class SqlAnalyst:
         return g.compile()
 
     # ------------------------------------------------------------------ public
+    @traced(
+        "agent.sql_analyst",
+        lambda a: {
+            "liquidity.status": a.status,
+            "liquidity.grounded": a.grounded,
+            "liquidity.attempts": a.attempts,
+            "gen_ai.usage.input_tokens": a.prompt_tokens,
+            "gen_ai.usage.output_tokens": a.completion_tokens,
+        },
+    )
     def ask(self, question: str) -> AnalystAnswer:
         started = time.monotonic()
         question = question.strip()[:1000]

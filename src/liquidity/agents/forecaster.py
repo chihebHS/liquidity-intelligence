@@ -30,6 +30,7 @@ from langgraph.graph import END, START, StateGraph
 from liquidity.agents.grounding import ungrounded_figures
 from liquidity.agents.llm import LlmClient, LlmError
 from liquidity.common.config import Settings
+from liquidity.common.observability import traced
 from liquidity.common.sql import connect_agent
 
 Language = Literal["fr", "en"]
@@ -370,6 +371,15 @@ class Forecaster:
         )
         return g.compile()
 
+    @traced(
+        "agent.forecaster",
+        lambda n: {
+            "liquidity.status": n.status,
+            "liquidity.grounded": n.grounded,
+            "gen_ai.usage.input_tokens": n.prompt_tokens,
+            "gen_ai.usage.output_tokens": n.completion_tokens,
+        },
+    )
     def write_note(self, language: Language = "fr") -> TreasuryNote:
         started = time.monotonic()
         try:

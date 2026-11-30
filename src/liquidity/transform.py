@@ -11,6 +11,7 @@ import os
 from pathlib import Path
 
 from liquidity.common.config import Settings
+from liquidity.common.observability import traced
 from liquidity.common.sql import odbc_driver
 
 DBT_DIR = Path(__file__).resolve().parents[2] / "dbt"
@@ -31,6 +32,7 @@ def dbt_env(settings: Settings) -> dict[str, str]:
     return env
 
 
+@traced("dbt", lambda ok: {"liquidity.success": ok})
 def run_dbt(settings: Settings, args: list[str]) -> bool:
     """Run a dbt command (e.g. ``["build"]``); returns True on success."""
     from dbt.cli.main import dbtRunner

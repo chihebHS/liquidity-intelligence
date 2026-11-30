@@ -6,9 +6,10 @@ conversion cycle, free cash flow) with dbt, forecasts cash over 13 weeks, and an
 finance questions through LLM agents whose answers are measured by a regression suite.
 
 It runs entirely on free local emulators. The same code targets Azure (ADLS Gen2, Azure
-SQL serverless, Functions) through one configuration switch; that infrastructure is
-written and validated but not deployed by default
-([ADR 0001](docs/adr/0001-local-first-config-switch.md)).
+SQL serverless, Container Apps, Key Vault, Application Insights) through one
+configuration switch; that infrastructure is written in Terraform and validated in CI,
+but deployed only on demand ([ADR 0001](docs/adr/0001-local-first-config-switch.md),
+[ADR 0008](docs/adr/0008-azure-deployment.md), [runbook](docs/runbooks/azure-demo.md)).
 
 - Architecture: [docs/architecture/overview.md](docs/architecture/overview.md)
 - Data: a simulated ERP for a fictitious French distributor, with ledger invariants
@@ -46,6 +47,7 @@ uv run liquidity backtest                        # accuracy over 12 past origins
 uv run liquidity ask "Quel est le DSO actuel ?" --show-sql   # analyst agent (Groq key)
 uv run liquidity brief --language fr             # weekly treasury note (forecaster agent)
 uv run liquidity eval --mode replay --gate       # evaluation from recordings, offline
+uv sync --extra ui && uv run liquidity ui        # web interface on http://localhost:8501
 uv run pytest                                    # unit + integration tests
 ```
 
@@ -154,6 +156,31 @@ validation error, a scorer that compared names with typographic spaces literally
 documented in ADR 0007. Every LLM response is recorded, so the evaluation replays
 offline, for free, in seconds.
 
+## Interface
+
+A French Streamlit interface for the CFO office (`liquidity ui`):
+
+- **Trésorerie**: position, liquidity, DSO, BFR, and the 13-week forecast for the four
+  scenarios against the cash buffer.
+- **BFR et rentabilité**: DSO, DPO, DIO, revenue and gross margin over time.
+- **Risque clients**: aging buckets and customers by risk level, with the reasons.
+- **Analyste**: questions to the SQL agent, with the query, the rows and the grounding
+  verdict.
+- **Note de trésorerie**: the latest note written by the forecaster agent.
+- **Qualité et opérations**: the evaluation gate, ingestion runs, failed data-quality
+  rules and agent activity.
+
+## Operations and cloud
+
+- One container image (`Dockerfile`) for the interface and every job, with ODBC Driver
+  18, run as a non-root user.
+- OpenTelemetry traces for ingestion, dbt, forecasts, agents and every LLM call (model and
+  tokens), exported to Application Insights on Azure; JSON logs that carry the trace id.
+- `infra/terraform`: lake, SQL serverless, Key Vault, Container Apps (interface plus
+  scheduled jobs), monitoring, two managed identities (platform and read-only agent), and
+  a budget alert. Checked by `fmt`, `validate` and a Trivy scan; deployed only through the
+  manual, approval-gated `deploy` workflow (OIDC, no stored Azure secret).
+
 ## The simulated company
 
 *Arvel Distribution SAS*: ~90 M EUR revenue, ~420 customers in 8 countries (EUR, USD,
@@ -185,6 +212,7 @@ src/liquidity/
   forecast/        point-in-time data, forecast engine, scenarios, backtest, storage
   agents/          LLM client, catalog, SQL guard, grounding, analyst and forecaster graphs
   evaluation/      golden-set scoring, LLM judge, gate, report
+  ui/              Streamlit interface
   common/          settings, storage and SQL clients
   cli.py           `liquidity` command
 tests/unit/        fast tests (accounting invariants, money, calendar, export)
@@ -194,6 +222,7 @@ evals/             golden questions, thresholds, recorded LLM responses
 dbt/               dbt project: staging, intermediate, marts, reconciliation tests
 functions/         Azure Functions triggers (not deployed by default)
 docker/            local emulator stack
+infra/             Terraform for Azure, SQL grants script
 docs/              architecture and decision records (ADR)
 ```
 
@@ -205,4 +234,4 @@ docs/              architecture and decision records (ADR)
 4. ✅ 13-week cash forecast, scenarios, backtest
 5. ✅ Agents: SQL analyst and forecaster (Groq), guardrails, grounding
 6. ✅ Evaluation suite: golden set, LLM judge, release gate, record/replay
-7. Terraform for Azure (manual deployment only), observability, user interface
+7. ✅ Terraform for Azure (manual deployment only), observability, user interface

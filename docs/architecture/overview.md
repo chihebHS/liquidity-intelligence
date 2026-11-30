@@ -13,7 +13,7 @@ ask questions in plain language to agents whose answers are checked by an evalua
 | Stage | Local (free) | Azure (Terraform, deployed manually) | Status |
 |---|---|---|---|
 | Sources | ERP simulator; ECB, FRED, Alpha Vantage, ECB/Fed RSS | same | done |
-| Ingestion | `liquidity ingest` CLI | Azure Functions (timer and blob triggers) | done |
+| Ingestion | `liquidity ingest` CLI | Container Apps jobs (Functions app kept as an alternative) | done |
 | Lake (landing / bronze / quarantine) | Azurite | ADLS Gen2 | done |
 | Contracts and quality | YAML contracts, quarantine, manifest checks, quality gate | same | done |
 | Warehouse | SQL Server 2022 container | Azure SQL Database serverless (free offer) | done |
@@ -22,8 +22,9 @@ ask questions in plain language to agents whose answers are checked by an evalua
 | Agents | LangGraph; SQL analyst (read-only marts), forecaster (treasury note) | same | done |
 | LLM | Groq free tier: gpt-oss-120b, gpt-oss-20b, prompt guard; Qwen as judge | same | done |
 | Evaluation | 26-question golden set, deterministic scores, Qwen judge, backtest; record/replay | gate (`liquidity eval --gate`) | done |
-| Observability | structured logs, OpenTelemetry | Application Insights | planned |
-| Security | read-only agent login, SQL guard, prompt-injection classifier, secrets in `.env` | Managed identity, Key Vault, Entra auth | partial |
+| Observability | JSON logs with trace ids, OpenTelemetry spans (GenAI conventions) | Application Insights, Log Analytics | done |
+| Security | read-only agent login, SQL guard, prompt-injection classifier, secrets in `.env` | two managed identities, Key Vault, Entra-only SQL | done (Azure not deployed) |
+| Interface | Streamlit (`liquidity ui`) | Container App, scale to zero | done |
 
 ## Warehouse schemas
 

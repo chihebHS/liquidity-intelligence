@@ -10,6 +10,7 @@ of all tables for table selection, then full column detail for the chosen tables
 from __future__ import annotations
 
 import json
+import os
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
@@ -17,7 +18,13 @@ from typing import Any
 from liquidity.common.config import Settings
 from liquidity.common.sql import connect_agent
 
-MANIFEST = Path(__file__).resolve().parents[3] / "dbt" / "target" / "manifest.json"
+# dbt writes its artefacts to DBT_TARGET_PATH in containers (the image is read-only).
+MANIFEST = (
+    Path(
+        os.environ.get("DBT_TARGET_PATH") or Path(__file__).resolve().parents[3] / "dbt" / "target"
+    )
+    / "manifest.json"
+)
 SCHEMAS = ("marts", "forecast")
 
 FORECAST_DOCS: dict[str, tuple[str, dict[str, str]]] = {

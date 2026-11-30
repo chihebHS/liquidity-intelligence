@@ -19,6 +19,7 @@ from pathlib import Path
 import polars as pl
 
 from liquidity.common.config import Settings
+from liquidity.common.observability import traced
 from liquidity.common.sql import connect
 from liquidity.common.storage import blob_service
 from liquidity.ingestion import audit
@@ -61,6 +62,16 @@ def validate_extract(extract_dir: Path) -> dict[str, ValidationResult]:
     return results
 
 
+def _run_attributes(run: audit.Run) -> dict[str, object]:
+    return {
+        "liquidity.run_id": run.run_id,
+        "liquidity.status": run.status,
+        "liquidity.rows_in": run.rows_in,
+        "liquidity.rows_quarantined": run.rows_quarantined,
+    }
+
+
+@traced("ingest.erp", _run_attributes)
 def ingest_extract(
     settings: Settings,
     extract_dir: Path,
@@ -141,3 +152,34 @@ def ingest_extract(
             conn.commit()
             raise
     return run
+
+
+ERP_DROP_CONTAINER = "erp-drop"
+
+
+def ingest_from_drop(
+    settings: Settings, extract: str | None = None, *, force: bool = False
+) -> audit.Run:
+    """Ingest an extract that the ERP exported to the ``erp-drop`` container (cloud path).
+
+    The export writes its CSV files first and ``manifest.json`` last; an extract folder is
+    ready once its manifest exists. Without ``extract``, the most recent ready one is used.
+    """
+    import tempfile
+
+    container = blob_service(settings).get_container_client(ERP_DROP_CONTAINER)
+    ready = sorted(
+        b.name.rsplit("/", 1)[0]
+        for b in container.list_blobs()
+        if b.name.endswith("/manifest.json")
+    )
+    if not ready:
+        raise FileNotFoundError(f"no extract with a manifest in container {ERP_DROP_CONTAINER}")
+    prefix = extract or ready[-1]
+    with tempfile.TemporaryDirectory() as tmp:
+        target = Path(tmp)
+        for blob in container.list_blobs(name_starts_with=f"{prefix}/"):
+            (target / Path(blob.name).name).write_bytes(
+                container.download_blob(blob.name).readall()
+            )
+        return ingest_extract(settings, target, force=force)

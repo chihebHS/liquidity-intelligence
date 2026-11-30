@@ -1,0 +1,67 @@
+name: deploy
+
+# Manual only: the project runs on free local emulators; Azure is deployed for a demo and
+# destroyed afterwards. Authentication is OpenID Connect (no Azure secret in GitHub).
+# Setup: docs/runbooks/azure-demo.md.
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: plan, apply or destroy
+        type: choice
+        options: [plan, apply, destroy]
+        default: plan
+
+permissions:
+  id-token: write
+  contents: read
+
+concurrency:
+  group: deploy-azure
+  cancel-in-progress: false
+
+env:
+  ARM_USE_OIDC: "true"
+  ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
+  ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
+  ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+  TF_VAR_image: ghcr.io/${{ github.repository }}:sha-${{ github.sha }}
+  TF_VAR_budget_start: ${{ vars.BUDGET_START }}
+  TF_VAR_alert_emails: ${{ vars.ALERT_EMAILS }}
+  TF_VAR_groq_api_key: ${{ secrets.GROQ_API_KEY }}
+  TF_VAR_fred_api_key: ${{ secrets.FRED_API_KEY }}
+  TF_VAR_alpha_vantage_api_key: ${{ secrets.ALPHA_VANTAGE_API_KEY }}
+
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    environment: azure-demo # protection rule: a reviewer approves apply and destroy
+    defaults:
+      run:
+        working-directory: infra/terraform
+    steps:
+      - uses: actions/checkout@v5
+      - uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_version: 1.9.8
+      - name: Remote state (the backend block is configured from repository variables)
+        run: |
+          cat > backend_override.tf <<'TF'
+          terraform {
+            backend "azurerm" {}
+          }
+          TF
+      - run: >
+          terraform init -input=false
+          -backend-config="resource_group_name=${{ vars.TFSTATE_RESOURCE_GROUP }}"
+          -backend-config="storage_account_name=${{ vars.TFSTATE_STORAGE_ACCOUNT }}"
+          -backend-config="container_name=tfstate"
+          -backend-config="key=liquidity-demo.tfstate"
+          -backend-config="use_oidc=true"
+          -backend-config="use_azuread_auth=true"
+      - if: inputs.action == 'plan'
+        run: terraform plan -input=false
+      - if: inputs.action == 'apply'
+        run: terraform apply -input=false -auto-approve
+      - if: inputs.action == 'destroy'
+        run: terraform destroy -input=false -auto-approve

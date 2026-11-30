@@ -29,6 +29,7 @@ import httpx
 import truststore
 
 from liquidity.common.config import LlmSettings
+from liquidity.common.observability import span
 
 Mode = Literal["live", "record", "replay"]
 Message = dict[str, str]
@@ -201,6 +202,15 @@ class LlmClient:
         return response
 
     def _call(self, payload: dict[str, Any], *, guard: bool = False) -> LlmResponse:
+        with span(
+            "llm.chat", **{"gen_ai.system": "groq", "gen_ai.request.model": payload["model"]}
+        ) as current:
+            response = self._call_api(payload, guard=guard)
+            current.set_attribute("gen_ai.usage.input_tokens", response.prompt_tokens)
+            current.set_attribute("gen_ai.usage.output_tokens", response.completion_tokens)
+            return response
+
+    def _call_api(self, payload: dict[str, Any], *, guard: bool = False) -> LlmResponse:
         if self.settings.api_key is None:
             raise LlmError("no LLM API key configured (LIQ_LLM__API_KEY)")
         model = payload["model"]

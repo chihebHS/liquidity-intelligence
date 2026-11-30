@@ -1,0 +1,8 @@
+# Copy to terraform.tfvars (git-ignored) and fill in. API keys can also be passed as
+# TF_VAR_groq_api_key etc. so they never touch the disk.
+location           = "francecentral"
+prefix             = "liq"
+image              = "ghcr.io/<github-owner>/liquidity-intelligence:latest"
+budget_start       = "2026-12-01"
+monthly_budget_eur = 10
+alert_emails       = ["you@example.com"]

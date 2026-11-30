@@ -28,6 +28,7 @@ import polars as pl
 from defusedxml import ElementTree
 
 from liquidity.common.config import Settings
+from liquidity.common.observability import traced
 from liquidity.common.sql import connect
 from liquidity.common.storage import blob_service
 from liquidity.ingestion import audit
@@ -313,6 +314,14 @@ def _calls_today(cur: Any, source: str) -> int:
     return int(row[0])
 
 
+@traced(
+    "ingest.market",
+    lambda run: {
+        "liquidity.source": run.source,
+        "liquidity.status": run.status,
+        "liquidity.rows_in": run.rows_in,
+    },
+)
 def ingest_source(
     settings: Settings,
     source: Source,

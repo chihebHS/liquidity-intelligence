@@ -37,6 +37,8 @@ def connection_string(settings: Settings, *, database: str | None = None) -> str
         parts += [f"UID={sql.user}", f"PWD={password}", "TrustServerCertificate=yes"]
     else:
         parts += ["Authentication=ActiveDirectoryMsi", "Encrypt=yes"]
+        if sql.managed_identity_client_id:  # several identities: say which one
+            parts.append(f"UID={sql.managed_identity_client_id}")
     return ";".join(parts)
 
 
@@ -57,6 +59,8 @@ def connect_agent(settings: Settings, *, query_timeout_s: int = 30) -> Any:
         )
     else:
         auth = "Authentication=ActiveDirectoryMsi;Encrypt=yes"
+        if sql.agent_managed_identity_client_id:
+            auth += f";UID={sql.agent_managed_identity_client_id}"
     conn = pyodbc.connect(
         f"DRIVER={{{odbc_driver(sql.driver)}}};SERVER={sql.server},{sql.port};"
         f"DATABASE={sql.database};{auth};ApplicationIntent=ReadOnly",
@@ -68,11 +72,22 @@ def connect_agent(settings: Settings, *, query_timeout_s: int = 30) -> Any:
 
 
 def ensure_database(settings: Settings) -> bool:
-    """Create the warehouse database, its schemas and the agent's read-only login
-    (local stack only: on Azure they are created by Terraform)."""
+    """Create the warehouse schemas; locally also the database and the agent's read-only
+    login. On Azure the database comes from Terraform and the agent is a managed identity
+    granted by infra/sql/grant_managed_identities.sql (Azure SQL has no server logins)."""
     name = settings.sql.database
     if not re.fullmatch(r"[A-Za-z_][A-Za-z0-9_]*", name):
         raise ValueError(f"invalid database name {name!r}")
+    if not settings.is_local:
+        with connect(settings, autocommit=True) as conn:
+            cur = conn.cursor()
+            for schema in SCHEMAS:
+                if (
+                    cur.execute("SELECT 1 FROM sys.schemas WHERE name = ?", schema).fetchone()
+                    is None
+                ):
+                    cur.execute(f"EXEC('CREATE SCHEMA [{schema}]')")
+        return False
     created = False
     with connect(settings, database="master", autocommit=True) as conn:
         cur = conn.cursor()

@@ -60,6 +60,9 @@ class SqlSettings(BaseModel):
     # Read-only login used by the analyst agent (created by ``liquidity bootstrap``).
     agent_user: str = "liq_agent_ro"
     agent_password: SecretStr = SecretStr("Agent!ReadOnly1")
+    # Azure: client ids of the user-assigned managed identities (platform, read-only agent).
+    managed_identity_client_id: str | None = None
+    agent_managed_identity_client_id: str | None = None
 
 
 class LlmSettings(BaseModel):
