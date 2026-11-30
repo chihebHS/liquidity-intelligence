@@ -1,0 +1,7 @@
+{
+ "content": "La previsi\u00f3n de efectivo para la semana\u202f13, con el escenario de incumplimiento del cliente clave, es de **11\u202f572\u202f873,96\u202f\u20ac** (semana que comienza el\u202f24\u202fde\u202fenero\u202fde\u202f2027).",
+ "model": "openai/gpt-oss-120b",
+ "prompt_tokens": 281,
+ "completion_tokens": 91,
+ "latency_ms": 671
+}

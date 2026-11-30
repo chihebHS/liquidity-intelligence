@@ -1,0 +1,7 @@
+{
+ "content": "Les trois clients pr\u00e9sentant les plus fortes cr\u00e9ances en retard sont\u202f:\n\n1. **Kelsavar Process SAS** (client\u202fC00001) \u2013\u202f871\u202f373,63\u202f\u20ac d\u2019impay\u00e9s.  \n2. **Varentav Industries SAS** (client\u202fC00079) \u2013\u202f324\u202f597,77\u202f\u20ac d\u2019impay\u00e9s.  \n3. **Kelsayss Hydraulique SAS** (client\u202fC00029) \u2013\u202f105\u202f359,99\u202f\u20ac d\u2019impay\u00e9s.",
+ "model": "openai/gpt-oss-120b",
+ "prompt_tokens": 309,
+ "completion_tokens": 147,
+ "latency_ms": 1061
+}

@@ -1,0 +1,7 @@
+{
+ "content": "{\"sql\":\"SELECT TOP 1 AVG(receipts_wape) AS avg_receipts_wape FROM forecast.v_latest_backtest WHERE model = 'seasonal'\"}",
+ "model": "openai/gpt-oss-120b",
+ "prompt_tokens": 672,
+ "completion_tokens": 270,
+ "latency_ms": 1140
+}

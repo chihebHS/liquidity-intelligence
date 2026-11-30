@@ -1,0 +1,7 @@
+{
+ "content": "Le point bas de tr\u00e9sorerie dans le sc\u00e9nario de base est de **12\u202f872\u202f328,45\u202f\u20ac**, atteint lors de la **semaine\u202f9**.",
+ "model": "openai/gpt-oss-120b",
+ "prompt_tokens": 276,
+ "completion_tokens": 64,
+ "latency_ms": 297
+}

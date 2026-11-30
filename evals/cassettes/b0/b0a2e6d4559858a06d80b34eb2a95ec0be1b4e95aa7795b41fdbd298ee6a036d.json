@@ -1,0 +1,7 @@
+{
+ "content": "{\"tables\":[\"marts.fct_cash_position_daily\",\"marts.mart_liquidity_monthly\"]}",
+ "model": "openai/gpt-oss-20b",
+ "prompt_tokens": 886,
+ "completion_tokens": 184,
+ "latency_ms": 577
+}

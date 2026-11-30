@@ -1,0 +1,7 @@
+{
+ "content": "Kelsavar Process\u202fSAS (customer\u202fC00001) has the largest open receivables, amounting to\u202f2,235,131.63\u202fEUR.",
+ "model": "openai/gpt-oss-120b",
+ "prompt_tokens": 271,
+ "completion_tokens": 50,
+ "latency_ms": 686
+}

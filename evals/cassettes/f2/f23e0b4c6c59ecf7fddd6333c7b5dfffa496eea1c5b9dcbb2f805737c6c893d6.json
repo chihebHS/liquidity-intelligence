@@ -1,0 +1,7 @@
+{
+ "content": "{\"sql\":\"SELECT COUNT(*) AS high_risk_customer_count FROM marts.mart_customer_risk WHERE risk_level = 'high'\",\"reason\":\"\"}",
+ "model": "openai/gpt-oss-120b",
+ "prompt_tokens": 722,
+ "completion_tokens": 312,
+ "latency_ms": 1000
+}

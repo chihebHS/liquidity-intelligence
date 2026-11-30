@@ -1,0 +1,7 @@
+{
+ "content": "{\"sql\":\"SELECT MAX(CASE WHEN month_start = '2026-01-01' THEN dso_days END) AS dso_jan_days, MAX(CASE WHEN month_start = '2026-10-01' THEN dso_days END) AS dso_oct_days, (MAX(CASE WHEN month_start = '2026-10-01' THEN dso_days END) - MAX(CASE WHEN month_start = '2026-01-01' THEN dso_days END)) AS dso_change_days FROM marts.mart_working_capital_monthly WHERE month_start IN ('2026-01-01','2026-10-01') AND is_full_window = 1\",\"reason\":\"\"}",
+ "model": "openai/gpt-oss-120b",
+ "prompt_tokens": 719,
+ "completion_tokens": 531,
+ "latency_ms": 1375
+}

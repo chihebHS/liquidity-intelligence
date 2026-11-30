@@ -1,0 +1,7 @@
+{
+ "content": "{\"tables\":[\"marts.mart_customer_risk\"]}",
+ "model": "openai/gpt-oss-20b",
+ "prompt_tokens": 893,
+ "completion_tokens": 63,
+ "latency_ms": 469
+}

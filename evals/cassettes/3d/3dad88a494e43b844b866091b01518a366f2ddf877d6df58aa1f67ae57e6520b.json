@@ -1,0 +1,7 @@
+{
+ "content": "{\"sql\":\"SELECT TOP 1 month_start, period_end, cash_conversion_cycle_days FROM marts.mart_working_capital_monthly WHERE month_start = '2026-10-01' ORDER BY month_start DESC;\",\"reason\":\"\"}",
+ "model": "openai/gpt-oss-120b",
+ "prompt_tokens": 983,
+ "completion_tokens": 284,
+ "latency_ms": 3109
+}

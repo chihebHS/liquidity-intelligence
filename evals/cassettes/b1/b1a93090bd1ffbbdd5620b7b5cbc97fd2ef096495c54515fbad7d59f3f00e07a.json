@@ -1,0 +1,7 @@
+{
+ "content": "In January\u202f2026 the DSO was\u202f57.39\u202fdays. By October\u202f2026 it had risen to\u202f70.36\u202fdays, a change of\u202f+12.97\u202fdays.",
+ "model": "openai/gpt-oss-120b",
+ "prompt_tokens": 391,
+ "completion_tokens": 107,
+ "latency_ms": 531
+}

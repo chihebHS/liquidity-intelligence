@@ -1,0 +1,7 @@
+{
+ "content": "{\"sql\":\"SELECT TOP 1 month_start, dso_days FROM marts.mart_working_capital_monthly ORDER BY month_start DESC\",\"reason\":\"\"}",
+ "model": "openai/gpt-oss-120b",
+ "prompt_tokens": 841,
+ "completion_tokens": 215,
+ "latency_ms": 906
+}

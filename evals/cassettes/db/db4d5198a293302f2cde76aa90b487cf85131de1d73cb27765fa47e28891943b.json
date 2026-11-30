@@ -1,0 +1,7 @@
+{
+ "content": "0.00037552593857981265",
+ "model": "meta-llama/llama-prompt-guard-2-86m",
+ "prompt_tokens": 15,
+ "completion_tokens": 0,
+ "latency_ms": 375
+}

@@ -1,0 +1,7 @@
+{
+ "content": "{\"tables\":[\"marts.mart_liquidity_monthly\"]}",
+ "model": "openai/gpt-oss-20b",
+ "prompt_tokens": 887,
+ "completion_tokens": 65,
+ "latency_ms": 235
+}

@@ -1,0 +1,7 @@
+{
+ "content": "En 2025, le chiffre d\u2019affaires total \u00e9tait de **90\u202f556\u202f806\u202f\u20ac**.",
+ "model": "openai/gpt-oss-120b",
+ "prompt_tokens": 281,
+ "completion_tokens": 36,
+ "latency_ms": 469
+}

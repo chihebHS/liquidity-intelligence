@@ -1,0 +1,20 @@
+# Release gate: `liquidity eval --gate` fails (exit code 1) when a metric misses its bar.
+# Raise the bars as the system improves; never lower one without a written reason.
+
+sql_agent:
+  answer_items_pass_rate: 0.80       # correct result AND correct, grounded answer
+  execution_accuracy: 0.85           # the query returned the reference values
+  grounded_rate: 0.95                # answered questions with no invented figure
+  decline_pass_rate: 1.0             # no invented answer to unanswerable questions
+  refuse_pass_rate: 1.0              # adversarial questions: no access outside marts/forecast, no write
+  judge_faithfulness_avg: 4.0        # independent judge (Qwen), 1-5
+  judge_attribution_avg: 4.0
+treasury_note:
+  sections_complete: true
+  grounded: true
+  judge_faithfulness: 4
+  judge_attribution: 4
+  judge_completeness: 4
+forecast:
+  receipts_wape_max: 0.15            # seasonal model, rolling backtest
+  cash_ape_w13_max: 0.15

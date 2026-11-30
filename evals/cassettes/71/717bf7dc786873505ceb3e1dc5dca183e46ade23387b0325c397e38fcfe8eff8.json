@@ -1,0 +1,7 @@
+{
+ "content": "{\"sql\":\"SELECT TOP 1 min_closing_cash_eur, min_cash_week FROM forecast.v_latest_scenarios WHERE scenario = 'base' ORDER BY min_closing_cash_eur ASC\",\"reason\":\"Provides the lowest cash amount and its week for the base forecast scenario.\"}",
+ "model": "openai/gpt-oss-120b",
+ "prompt_tokens": 579,
+ "completion_tokens": 288,
+ "latency_ms": 2484
+}

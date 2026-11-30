@@ -1,0 +1,7 @@
+{
+ "content": "The forecasted payroll for the next\u202f13\u202fweeks in the base scenario is **\u20114,805,286.78\u202fEUR**.",
+ "model": "openai/gpt-oss-120b",
+ "prompt_tokens": 258,
+ "completion_tokens": 82,
+ "latency_ms": 811
+}

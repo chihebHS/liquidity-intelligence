@@ -134,7 +134,17 @@ class LlmClient:
     def chat_json(
         self, messages: list[Message], **kwargs: Any
     ) -> tuple[dict[str, Any], LlmResponse]:
-        response = self.chat(messages, json_mode=True, **kwargs)
+        try:
+            response = self.chat(messages, json_mode=True, **kwargs)
+        except LlmError as exc:
+            # Groq rejects a generation that breaks its JSON validator (HTTP 400
+            # json_validate_failed). Retry once in free text and parse it ourselves.
+            if "json_validate_failed" not in str(exc):
+                raise
+            response = self.chat(
+                [*messages, {"role": "user", "content": "Answer with a single JSON object."}],
+                **kwargs,
+            )
         try:
             data = json.loads(_strip_fences(response.content))
         except json.JSONDecodeError as exc:
@@ -166,15 +176,24 @@ class LlmClient:
     def _cached(self, payload: dict[str, Any], call: Any) -> LlmResponse:
         key = self._key(payload)
         path = self.cassette_dir / key[:2] / f"{key}.json"
-        if self.mode == "replay":
-            if not path.exists():
-                raise CassetteMissingError(
-                    f"no recorded response for this prompt ({key[:12]}); re-record with "
-                    "LIQ_LLM__MODE=record"
-                )
+        if self.mode == "replay" and not path.exists():
+            raise CassetteMissingError(
+                f"no recorded response for this prompt ({key[:12]}); re-record with "
+                "LIQ_LLM__MODE=record"
+            )
+        if self.mode in ("record", "replay") and path.exists():
+            # record only what is new: unchanged prompts keep their recorded response
             data = json.loads(path.read_text(encoding="utf-8"))
+            if "error" in data:  # a recorded API error replays as the same error
+                raise LlmError(data["error"])
             return LlmResponse(**{**data, "from_cassette": True})
-        response: LlmResponse = call()
+        try:
+            response: LlmResponse = call()
+        except LlmError as exc:
+            if self.mode == "record" and "HTTP 4" in str(exc):  # deterministic rejections
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text(json.dumps({"error": str(exc)}, indent=1), encoding="utf-8")
+            raise
         if self.mode == "record":
             path.parent.mkdir(parents=True, exist_ok=True)
             record = {k: v for k, v in response.__dict__.items() if k != "from_cassette"}

@@ -1,0 +1,7 @@
+{
+ "content": "{\"sql\":\"SELECT TOP 1 COUNT(*) AS weeks_below_12m FROM forecast.v_latest_cash_weekly WHERE scenario = 'late_payers' AND closing_cash_eur < 12000000;\",\"reason\":\"Counts weeks where cash falls below \u20ac12\u202fM in the late\u2011payers scenario.\"}",
+ "model": "openai/gpt-oss-120b",
+ "prompt_tokens": 820,
+ "completion_tokens": 443,
+ "latency_ms": 2061
+}

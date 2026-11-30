@@ -162,6 +162,29 @@ def _brief(args: argparse.Namespace) -> int:
     return 0 if note.status == "drafted" else 1
 
 
+def _eval(args: argparse.Namespace) -> int:
+    from liquidity.evaluation.runner import run_evaluation, save_report
+
+    settings = get_settings()
+    report = run_evaluation(
+        settings, args.mode, judge=not args.no_judge, note=not args.no_note, limit=args.limit
+    )
+    path = save_report(settings, report)
+    m = report.metrics
+    print(
+        f"[eval] {m['passed']}/{m['items']} golden questions passed, execution accuracy "
+        f"{m['execution_accuracy']}, grounded {m['grounded_rate']}, judge faithfulness "
+        f"{m['judge_faithfulness_avg']} -> {path}"
+    )
+    for name, g in report.gate.items():
+        if not g["passed"]:
+            print(f"  FAILED {name}: {g['value']} (bar {g['bar']})")
+    if args.gate and report.gate:
+        print(f"[eval] gate {'PASSED' if report.passed else 'FAILED'}")
+        return 0 if report.passed else 1
+    return 0
+
+
 def _runs(args: argparse.Namespace) -> int:
     from liquidity.common.sql import connect
 
@@ -284,6 +307,19 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--language", default="fr", choices=["fr", "en"])
     p.add_argument("--out", default="data/reports")
     p.set_defaults(func=_brief)
+
+    p = sub.add_parser("eval", help="evaluate the agents and the forecast against the gate")
+    p.add_argument(
+        "--mode",
+        default="replay",
+        choices=["live", "record", "replay"],
+        help="record: live Groq calls stored as cassettes; replay: offline",
+    )
+    p.add_argument("--limit", type=int, default=None, help="first N golden questions only")
+    p.add_argument("--no-judge", action="store_true")
+    p.add_argument("--no-note", action="store_true")
+    p.add_argument("--gate", action="store_true", help="exit 1 if a threshold is missed")
+    p.set_defaults(func=_eval)
 
     p = sub.add_parser("runs", help="show the latest ingestion runs")
     p.add_argument("--limit", type=int, default=15)

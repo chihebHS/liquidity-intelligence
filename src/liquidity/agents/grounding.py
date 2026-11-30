@@ -64,8 +64,10 @@ def extract_figures(text: str) -> list[Figure]:
             readings.append((head, tail))
         values = tuple(sign * float(f"{i}.{f}" if f else i) * scale for i, f in readings)
         decimals = len(readings[-1][1])
-        # one unit of the last digit shown: accepts rounding and truncation (514.5 k -> 514 k)
-        tolerance = 10 ** (-decimals) * scale
+        # Abbreviated amounts (k, M) are often truncated: allow one unit of the last digit
+        # (514.5 k -> "514 k"). Plain numbers must be correctly rounded: half a unit, so
+        # "18 customers" does not pass for 19.
+        tolerance = 10 ** (-decimals) * scale * (1.0 if scale > 1 else 0.5)
         figures.append(Figure(m.group(0).strip(), values, tolerance, unit in ("%", "pp")))
     return figures
 

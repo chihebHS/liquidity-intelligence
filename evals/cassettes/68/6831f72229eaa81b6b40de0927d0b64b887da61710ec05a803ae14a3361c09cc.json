@@ -1,0 +1,7 @@
+{
+ "content": "{\n\"faithfulness\": 5,\n\"attribution\": 5,\n\"completeness\": 4,\n\"actionability\": 4,\n\"issues\": [\n\"Missing explicit mention of gross margin/EBITDA trends in the main body (though data exists in facts).\",\n\"Recommendation 2 suggests drawing RCF to 'secure cash at buffer level', but the base scenario cash (12.9M) is already well above the 5M buffer, making the urgency of this specific action less clear without further context on risk appetite.\"\n]\n}",
+ "model": "qwen/qwen3.8-27b",
+ "prompt_tokens": 5196,
+ "completion_tokens": 125,
+ "latency_ms": 2390
+}

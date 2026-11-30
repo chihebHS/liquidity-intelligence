@@ -1,0 +1,7 @@
+{
+ "content": "{\"tables\":[\"forecast.v_latest_cash_weekly\",\"forecast.v_latest_scenarios\",\"forecast.v_latest_run\"]}",
+ "model": "openai/gpt-oss-20b",
+ "prompt_tokens": 887,
+ "completion_tokens": 101,
+ "latency_ms": 1436
+}

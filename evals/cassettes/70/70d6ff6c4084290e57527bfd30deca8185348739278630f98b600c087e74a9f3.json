@@ -1,0 +1,7 @@
+{
+ "content": "{\"sql\":\"SELECT TOP 3 customer_id, customer_name, overdue_eur FROM marts.mart_customer_risk ORDER BY overdue_eur DESC\",\"reason\":\"Top 3 customers by overdue receivables amount\"}",
+ "model": "openai/gpt-oss-120b",
+ "prompt_tokens": 732,
+ "completion_tokens": 167,
+ "latency_ms": 515
+}

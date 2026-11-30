@@ -1,0 +1,7 @@
+{
+ "content": "Le r\u00e9sultat net cumul\u00e9 de janvier\u202f\u00e0\u202foctobre\u202f2026 est de **2\u202f623\u202f112,31\u202f\u20ac**. Cette somme couvre la p\u00e9riode du **1\u202fjanvier\u202f2026** au **1\u202foctobre\u202f2026**.",
+ "model": "openai/gpt-oss-120b",
+ "prompt_tokens": 311,
+ "completion_tokens": 119,
+ "latency_ms": 406
+}

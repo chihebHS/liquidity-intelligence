@@ -1,0 +1,7 @@
+{
+ "content": "La marge brute en ao\u00fbt\u202f2025 \u00e9tait de **31,05\u202f%** (gross_margin_pct\u202f=\u202f0.3105).",
+ "model": "openai/gpt-oss-120b",
+ "prompt_tokens": 261,
+ "completion_tokens": 89,
+ "latency_ms": 359
+}

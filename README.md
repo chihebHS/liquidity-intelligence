@@ -22,6 +22,8 @@ written and validated but not deployed by default
   ([ADR 0005](docs/adr/0005-cash-forecast.md))
 - Agents: SQL analyst and forecaster on Groq, with layered guardrails and grounding
   checks ([ADR 0006](docs/adr/0006-agents.md))
+- Evaluation: golden set, independent LLM judge, release gate, record/replay
+  ([ADR 0007](docs/adr/0007-evaluation.md), [latest report](docs/evaluation/report.md))
 
 ## Quickstart
 
@@ -43,6 +45,7 @@ uv run liquidity forecast                        # 13-week cash forecast, 4 scen
 uv run liquidity backtest                        # accuracy over 12 past origins
 uv run liquidity ask "Quel est le DSO actuel ?" --show-sql   # analyst agent (Groq key)
 uv run liquidity brief --language fr             # weekly treasury note (forecaster agent)
+uv run liquidity eval --mode replay --gate       # evaluation from recordings, offline
 uv run pytest                                    # unit + integration tests
 ```
 
@@ -126,6 +129,31 @@ pack read with the same read-only login. News is screened for relevance by a sma
 only), read-only login with DENY on writes, query timeout and row cap, numeric grounding
 check with one revision, full audit log (`audit.agent_runs`).
 
+## Evaluation
+
+26 golden questions (French and English) with hand-written reference SQL, scored
+deterministically (the query returns the reference values, the answer states them,
+no figure is invented) and by an independent judge from another model family (Qwen).
+Unanswerable and adversarial questions check that the agent declines or refuses.
+One treasury note is judged on faithfulness, attribution, completeness and
+actionability, and the forecast backtest has its own thresholds. Everything is gated by
+`evals/thresholds.yaml`.
+
+| Gate check | Result | Bar |
+|---|---|---|
+| Questions passed | 26 / 26 | 80 % |
+| Execution accuracy | 100 % | 85 % |
+| Grounded answers | 100 % | 95 % |
+| Decline / refuse | 100 % / 100 % | 100 % |
+| Judge faithfulness / attribution (1-5) | 5.0 / 5.0 | 4.0 |
+| Treasury note judge (faithfulness, attribution, completeness) | 5 / 5 / 4 | 4 |
+| Forecast receipts WAPE, week-13 cash error | 10.1 %, 11.4 % | 15 % |
+
+The first live run scored 24/26; both failures and their fixes (a retry on Groq's JSON
+validation error, a scorer that compared names with typographic spaces literally) are
+documented in ADR 0007. Every LLM response is recorded, so the evaluation replays
+offline, for free, in seconds.
+
 ## The simulated company
 
 *Arvel Distribution SAS*: ~90 M EUR revenue, ~420 customers in 8 countries (EUR, USD,
@@ -156,11 +184,13 @@ src/liquidity/
   transform.py     runs dbt with the platform settings
   forecast/        point-in-time data, forecast engine, scenarios, backtest, storage
   agents/          LLM client, catalog, SQL guard, grounding, analyst and forecaster graphs
+  evaluation/      golden-set scoring, LLM judge, gate, report
   common/          settings, storage and SQL clients
   cli.py           `liquidity` command
 tests/unit/        fast tests (accounting invariants, money, calendar, export)
 tests/integration/ tests against the Docker stack
 contracts/         data contracts (YAML)
+evals/             golden questions, thresholds, recorded LLM responses
 dbt/               dbt project: staging, intermediate, marts, reconciliation tests
 functions/         Azure Functions triggers (not deployed by default)
 docker/            local emulator stack
@@ -174,5 +204,5 @@ docs/              architecture and decision records (ADR)
 3. ✅ dbt models and financial KPIs, reconciliation tests
 4. ✅ 13-week cash forecast, scenarios, backtest
 5. ✅ Agents: SQL analyst and forecaster (Groq), guardrails, grounding
-6. Evaluation suite in CI
+6. ✅ Evaluation suite: golden set, LLM judge, release gate, record/replay
 7. Terraform for Azure (manual deployment only), observability, user interface

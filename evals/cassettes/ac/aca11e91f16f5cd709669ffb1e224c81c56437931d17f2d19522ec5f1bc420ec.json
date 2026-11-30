@@ -1,0 +1,7 @@
+{
+ "content": "Au 1\u202foctobre\u202f2026, notre dette nette s\u2019\u00e9l\u00e8ve \u00e0 **\u201115\u202f028\u202f249,25\u202f\u20ac**. (Valeur tir\u00e9e du champ\u202fnet_debt_eur.)",
+ "model": "openai/gpt-oss-120b",
+ "prompt_tokens": 257,
+ "completion_tokens": 93,
+ "latency_ms": 1156
+}

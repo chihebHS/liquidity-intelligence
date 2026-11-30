@@ -1,0 +1,7 @@
+{
+ "content": "{\"tables\":[\"marts.mart_working_capital_monthly\"]}",
+ "model": "openai/gpt-oss-20b",
+ "prompt_tokens": 888,
+ "completion_tokens": 83,
+ "latency_ms": 422
+}

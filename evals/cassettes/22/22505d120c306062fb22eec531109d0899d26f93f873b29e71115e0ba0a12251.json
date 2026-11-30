@@ -1,0 +1,7 @@
+{
+ "content": "Our total liquidity today, including the undrawn credit facility, is **\u20ac21,786,063.95** (cash \u20ac16,786,063.95\u202f+\u202fundrawn RCF \u20ac5,000,000) as of **1\u202fOctober\u202f2026**.",
+ "model": "openai/gpt-oss-120b",
+ "prompt_tokens": 326,
+ "completion_tokens": 96,
+ "latency_ms": 594
+}

@@ -1,0 +1,7 @@
+{
+ "content": "{\"sql\":\"SELECT TOP 1 SUM(overdue_90_plus_eur) AS total_overdue_90_plus_eur,\\n               SUM(open_amount_eur) AS total_open_amount_eur,\\n               CASE WHEN SUM(open_amount_eur)=0 THEN 0\\n                    ELSE SUM(overdue_90_plus_eur)/SUM(open_amount_eur)\\n               END AS overdue_90_plus_share_pct\\nFROM marts.mart_ar_aging;\",\"reason\":\"Provides total EUR overdue >90 days and its share of total receivables.\"}",
+ "model": "openai/gpt-oss-120b",
+ "prompt_tokens": 597,
+ "completion_tokens": 372,
+ "latency_ms": 968
+}

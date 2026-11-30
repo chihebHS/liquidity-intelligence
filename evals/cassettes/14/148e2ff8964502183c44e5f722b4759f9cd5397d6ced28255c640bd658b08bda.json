@@ -1,0 +1,7 @@
+{
+ "content": "EBITDA in the third quarter of\u202f2026 was **\u20ac872,904.3**.",
+ "model": "openai/gpt-oss-120b",
+ "prompt_tokens": 283,
+ "completion_tokens": 71,
+ "latency_ms": 468
+}

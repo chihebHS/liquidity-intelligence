@@ -1,0 +1,7 @@
+{
+ "content": "{\n\"faithfulness\": 5,\n\"attribution\": 5,\n\"relevance\": 5,\n\"issues\": []\n}",
+ "model": "qwen/qwen3.8-27b",
+ "prompt_tokens": 240,
+ "completion_tokens": 33,
+ "latency_ms": 406
+}

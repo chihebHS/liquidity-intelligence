@@ -1,0 +1,7 @@
+{
+ "content": "{\"sql\":\"SELECT TOP 1 SUM(payroll_eur) AS total_payroll_eur FROM forecast.v_latest_cash_weekly WHERE scenario = 'base';\",\"reason\":\"Aggregated payroll forecast for the 13\u2011week base scenario.\"}",
+ "model": "openai/gpt-oss-120b",
+ "prompt_tokens": 771,
+ "completion_tokens": 366,
+ "latency_ms": 1546
+}

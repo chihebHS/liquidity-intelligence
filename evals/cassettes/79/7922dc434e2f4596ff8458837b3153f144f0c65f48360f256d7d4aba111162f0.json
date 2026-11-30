@@ -1,0 +1,7 @@
+{
+ "content": "We had \u20ac15,195,046.12 in cash at the end of June\u202f2026 (period ending\u202f2026\u201106\u201130).",
+ "model": "openai/gpt-oss-120b",
+ "prompt_tokens": 287,
+ "completion_tokens": 62,
+ "latency_ms": 297
+}

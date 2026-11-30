@@ -1,0 +1,7 @@
+{
+ "content": "{\"tables\": []}",
+ "model": "openai/gpt-oss-20b",
+ "prompt_tokens": 888,
+ "completion_tokens": 40,
+ "latency_ms": 391
+}

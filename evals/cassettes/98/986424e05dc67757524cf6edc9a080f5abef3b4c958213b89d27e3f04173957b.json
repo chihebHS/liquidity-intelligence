@@ -1,0 +1,7 @@
+{
+ "content": "La pr\u00e9cision du mod\u00e8le de pr\u00e9vision saisonnier sur les encaissements clients (WAPE moyen du back\u2011test) est de **0,1008**, soit **10,08\u202f%**.",
+ "model": "openai/gpt-oss-120b",
+ "prompt_tokens": 266,
+ "completion_tokens": 128,
+ "latency_ms": 655
+}

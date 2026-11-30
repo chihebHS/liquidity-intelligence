@@ -1,0 +1,7 @@
+{
+ "content": "Le DSO actuel, au 1\u202foctobre\u202f2026, est de **70,36\u202fjours**.",
+ "model": "openai/gpt-oss-120b",
+ "prompt_tokens": 253,
+ "completion_tokens": 67,
+ "latency_ms": 452
+}

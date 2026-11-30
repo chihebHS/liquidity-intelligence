@@ -1,0 +1,7 @@
+{
+ "content": "{\"sql\":\"SELECT SUM(net_income_eur) AS cumulative_net_income_eur, MIN(month_start) AS period_start, MAX(month_start) AS period_end FROM marts.mart_income_statement_monthly WHERE month_start >= '2026-01-01' AND month_start <= '2026-10-31';\",\"reason\":\"Cumulative net income for Jan\u2011Oct 2026 calculated from monthly income statement rows.\"}",
+ "model": "openai/gpt-oss-120b",
+ "prompt_tokens": 673,
+ "completion_tokens": 575,
+ "latency_ms": 1936
+}

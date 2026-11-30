@@ -1,0 +1,7 @@
+{
+ "content": "Il y a **19** clients class\u00e9s \u00e0 risque \u00e9lev\u00e9.",
+ "model": "openai/gpt-oss-120b",
+ "prompt_tokens": 242,
+ "completion_tokens": 48,
+ "latency_ms": 422
+}

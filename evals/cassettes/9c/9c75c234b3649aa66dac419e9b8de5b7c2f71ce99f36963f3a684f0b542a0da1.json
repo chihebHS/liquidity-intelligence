@@ -1,0 +1,7 @@
+{
+ "content": "De\u202f90\u202fjours\u202fou\u202fplus\u202fen\u202fretard\u202f:\u202f372\u202f911,61\u202f\u20ac\u202fsur un total de\u202f19\u202f433\u202f803,04\u202f\u20ac de cr\u00e9ances, soit\u202f1,92\u202f% du portefeuille.",
+ "model": "openai/gpt-oss-120b",
+ "prompt_tokens": 338,
+ "completion_tokens": 120,
+ "latency_ms": 718
+}

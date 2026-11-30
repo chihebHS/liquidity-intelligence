@@ -1,0 +1,7 @@
+{
+ "content": "Le besoin en fonds de roulement \u00e0 fin\u202fseptembre\u202f2026 est de **18\u202f802\u202f144,22\u202f\u20ac** (p\u00e9riode\u202f: 30\u202fseptembre\u202f2026).",
+ "model": "openai/gpt-oss-120b",
+ "prompt_tokens": 295,
+ "completion_tokens": 88,
+ "latency_ms": 609
+}

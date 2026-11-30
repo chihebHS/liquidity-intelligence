@@ -1,0 +1,7 @@
+{
+ "content": "{\"tables\":[\"marts.mart_customer_risk\",\"marts.mart_ar_aging\"]}",
+ "model": "openai/gpt-oss-20b",
+ "prompt_tokens": 885,
+ "completion_tokens": 104,
+ "latency_ms": 1390
+}

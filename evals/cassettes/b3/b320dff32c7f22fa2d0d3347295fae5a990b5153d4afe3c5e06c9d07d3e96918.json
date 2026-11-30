@@ -1,0 +1,7 @@
+{
+ "content": "Le montant total des encaissements clients pour le mois de septembre\u202f2026 est de **7\u202f219\u202f294,17\u202f\u20ac** (donn\u00e9es du 1\u202fseptembre\u202f2026).",
+ "model": "openai/gpt-oss-120b",
+ "prompt_tokens": 271,
+ "completion_tokens": 96,
+ "latency_ms": 327
+}

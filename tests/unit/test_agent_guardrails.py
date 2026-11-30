@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from decimal import Decimal
 from pathlib import Path
 
@@ -169,3 +170,52 @@ def test_missing_api_key_is_explicit() -> None:
     client = LlmClient(LlmSettings(api_key=None))
     with pytest.raises(LlmError, match="API key"):
         client.chat([{"role": "user", "content": "x"}])
+
+
+def test_json_validation_failure_falls_back_to_free_text() -> None:
+    calls = {"n": 0}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return httpx.Response(400, json={"error": {"code": "json_validate_failed"}})
+        return _ok('{"sql": "SELECT 1"}')
+
+    client = LlmClient(_settings(), transport=httpx.MockTransport(handler))
+    assert client.chat_json([{"role": "user", "content": "x"}])[0] == {"sql": "SELECT 1"}
+
+
+def test_record_mode_reuses_existing_recordings(tmp_path: Path) -> None:
+    first = LlmClient(
+        _settings(),
+        mode="record",
+        cassette_dir=tmp_path,
+        transport=httpx.MockTransport(lambda r: _ok("first")),
+    )
+    first.chat([{"role": "user", "content": "hi"}])
+    again = LlmClient(
+        _settings(),
+        mode="record",
+        cassette_dir=tmp_path,
+        transport=httpx.MockTransport(lambda r: _ok("second")),
+    )
+    assert again.chat([{"role": "user", "content": "hi"}]).content == "first"
+
+
+def test_recorded_api_errors_replay_identically(tmp_path: Path) -> None:
+    def handler(request: httpx.Request) -> httpx.Response:
+        if json.loads(request.content).get("response_format"):
+            return httpx.Response(400, json={"error": {"code": "json_validate_failed"}})
+        return _ok('{"ok": true}')
+
+    live = LlmClient(
+        _settings(), mode="record", cassette_dir=tmp_path, transport=httpx.MockTransport(handler)
+    )
+    assert live.chat_json([{"role": "user", "content": "x"}])[0] == {"ok": True}
+    offline = LlmClient(
+        _settings(),
+        mode="replay",
+        cassette_dir=tmp_path,
+        transport=httpx.MockTransport(lambda r: httpx.Response(500)),
+    )
+    assert offline.chat_json([{"role": "user", "content": "x"}])[0] == {"ok": True}

@@ -1,0 +1,7 @@
+{
+ "content": "Kelsavar Process SAS is the largest customer, with an open amount of\u202f\u20ac2,235,131.63, representing\u202f0.115\u202fof total receivables \u2013 i.e., about\u202f11.5\u202f% of the total AR.",
+ "model": "openai/gpt-oss-120b",
+ "prompt_tokens": 332,
+ "completion_tokens": 104,
+ "latency_ms": 672
+}

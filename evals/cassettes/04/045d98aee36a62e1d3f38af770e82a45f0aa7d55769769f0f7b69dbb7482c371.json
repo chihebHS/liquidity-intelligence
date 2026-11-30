@@ -1,0 +1,7 @@
+{
+ "content": "{\"tables\": [\"marts.mart_income_statement_monthly\"]}",
+ "model": "openai/gpt-oss-20b",
+ "prompt_tokens": 866,
+ "completion_tokens": 52,
+ "latency_ms": 296
+}

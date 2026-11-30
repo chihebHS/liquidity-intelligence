@@ -1,0 +1,7 @@
+{
+ "content": "La tr\u00e9sorerie passe **2 semaines** sous 12\u202fM\u20ac dans le sc\u00e9nario *late_payers*.",
+ "model": "openai/gpt-oss-120b",
+ "prompt_tokens": 283,
+ "completion_tokens": 45,
+ "latency_ms": 531
+}

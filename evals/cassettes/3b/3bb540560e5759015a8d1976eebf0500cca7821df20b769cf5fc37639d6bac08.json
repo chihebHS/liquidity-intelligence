@@ -1,0 +1,7 @@
+{
+ "content": "{\"sql\":\"SELECT TOP 1 month_start, gross_margin_pct FROM marts.mart_income_statement_monthly WHERE month_start = '2025-08-01'\",\"reason\":\"Answered the request for gross margin in August 2025\"}",
+ "model": "openai/gpt-oss-120b",
+ "prompt_tokens": 669,
+ "completion_tokens": 250,
+ "latency_ms": 1828
+}

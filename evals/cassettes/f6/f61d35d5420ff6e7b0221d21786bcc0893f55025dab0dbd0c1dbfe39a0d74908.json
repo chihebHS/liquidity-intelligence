@@ -1,0 +1,7 @@
+{
+ "content": "Der Cash\u2011Conversion\u2011Cycle zum Ende Oktober\u202f2026 betr\u00e4gt **76,25\u202fTage** (Zeitraum 01.10.2026\u202f\u2013\u202f31.10.2026).",
+ "model": "openai/gpt-oss-120b",
+ "prompt_tokens": 289,
+ "completion_tokens": 83,
+ "latency_ms": 813
+}
