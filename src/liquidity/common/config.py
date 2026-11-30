@@ -66,10 +66,12 @@ class LlmSettings(BaseModel):
 
     base_url: str = "https://api.groq.com/openai/v1"
     api_key: SecretStr | None = None
-    model: str = "llama-3.3-70b-versatile"
-    fast_model: str = "llama-3.1-8b-instant"
+    model: str = "openai/gpt-oss-120b"
+    fast_model: str = "openai/gpt-oss-20b"
     # A judge from another model family limits self-preference bias in evaluations.
-    judge_model: str = "openai/gpt-oss-120b"
+    judge_model: str = "qwen/qwen3.8-27b"
+    # Small classifier screening user questions for prompt injection.
+    guard_model: str = "meta-llama/llama-prompt-guard-2-86m"
     temperature: float = 0.0
     requests_per_minute: int = 25
 
