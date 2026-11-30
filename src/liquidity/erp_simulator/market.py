@@ -13,7 +13,7 @@ from decimal import Decimal
 
 import numpy as np
 
-from liquidity.erp_simulator.business_calendar import days, is_business_day
+from liquidity.common.business_calendar import days, is_business_day
 
 # currency -> (rate at start, annual drift, annual volatility)
 FX_PARAMS: dict[str, tuple[float, float, float]] = {

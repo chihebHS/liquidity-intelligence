@@ -18,6 +18,8 @@ written and validated but not deployed by default
 - Modelling: dbt financial marts reconciled to the ledger
   ([ADR 0004](docs/adr/0004-dbt-financial-marts.md)); KPI definitions in
   [docs/metrics.md](docs/metrics.md)
+- Forecast: 13-week cash forecast with scenarios and a rolling backtest
+  ([ADR 0005](docs/adr/0005-cash-forecast.md))
 
 ## Quickstart
 
@@ -35,6 +37,8 @@ uv run liquidity ingest market                   # ECB, FRED, Alpha Vantage, cen
 uv run liquidity runs                            # audit trail of the latest runs
 uv run liquidity transform build                 # dbt: staging -> marts + 126 checks (~25 s)
 uv run liquidity transform docs generate         # dbt docs and lineage (dbt/target)
+uv run liquidity forecast                        # 13-week cash forecast, 4 scenarios
+uv run liquidity backtest                        # accuracy over 12 past origins
 uv run pytest                                    # unit + integration tests
 ```
 
@@ -80,6 +84,26 @@ What the marts show on the default extract: gross margin falls from 31 % to 26.8
 the September 2025 supplier price increase, and the key account in distress is the only
 large customer rated high risk (39 % of its exposure overdue, 11.5 % of receivables).
 
+## 13-week cash forecast
+
+Receipts-and-disbursements method: open invoices collected at each customer's observed
+payment delay, future sales from a seasonal business-day model and the empirical
+collection curve, supplier invoices paid at the company's payment runs, payroll, rent,
+loan, VAT and tax on their calendar. Every week is broken down by component, so each
+number can be explained.
+
+On the default extract (origin 31 October 2026, cash 16.8 M EUR):
+
+| Scenario | Week-13 cash | Lowest point |
+|---|---|---|
+| base | 13.7 M EUR | 12.9 M EUR (week 9, December payroll with 13th month) |
+| late_payers (+10 days) | 13.4 M EUR | 10.0 M EUR (week 6) |
+| sales_down_15 | 14.3 M EUR | 13.4 M EUR (lower sales first release working capital) |
+| key_account_default | 11.6 M EUR | 11.6 M EUR (week 13) |
+
+Backtest over 12 origins: receipts error 10.0 % (WAPE), week-13 cash error 11.4 %; the
+seasonal model beats the naive benchmark. A unit test gates forecast accuracy.
+
 ## The simulated company
 
 *Arvel Distribution SAS*: ~90 M EUR revenue, ~420 customers in 8 countries (EUR, USD,
@@ -108,6 +132,7 @@ src/liquidity/
   erp_simulator/   synthetic ERP: business processes, ledger, export, defect injection
   ingestion/       contracts, validation, lake, warehouse loader, audit, market sources
   transform.py     runs dbt with the platform settings
+  forecast/        point-in-time data, forecast engine, scenarios, backtest, storage
   common/          settings, storage and SQL clients
   cli.py           `liquidity` command
 tests/unit/        fast tests (accounting invariants, money, calendar, export)
@@ -124,7 +149,7 @@ docs/              architecture and decision records (ADR)
 1. ✅ Foundation: repository, CI, local stack, ERP simulator
 2. ✅ Ingestion: ERP extract and market APIs → lake and warehouse (contracts, quarantine, idempotence)
 3. ✅ dbt models and financial KPIs, reconciliation tests
-4. 13-week cash forecast
+4. ✅ 13-week cash forecast, scenarios, backtest
 5. Agents: SQL analyst and forecaster (Groq)
 6. Evaluation suite in CI
 7. Terraform for Azure (manual deployment only), observability, user interface

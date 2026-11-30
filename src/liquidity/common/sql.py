@@ -9,7 +9,7 @@ import pyodbc
 
 from liquidity.common.config import Settings
 
-SCHEMAS = ("raw", "staging", "intermediate", "marts", "audit")
+SCHEMAS = ("raw", "staging", "intermediate", "marts", "forecast", "audit")
 
 
 def odbc_driver(preferred: str = "") -> str:
@@ -77,6 +77,7 @@ def _ensure_agent_login(cur: Any, settings: Settings) -> None:
         cur.execute(f"CREATE LOGIN [{user}] WITH PASSWORD = '{password}'")
     if cur.execute("SELECT 1 FROM sys.database_principals WHERE name = ?", user).fetchone() is None:
         cur.execute(f"CREATE USER [{user}] FOR LOGIN [{user}]")
-    # The agent only ever reads curated marts, never raw data or audit tables.
-    cur.execute(f"GRANT SELECT ON SCHEMA::marts TO [{user}]")
-    cur.execute(f"DENY INSERT, UPDATE, DELETE, ALTER, EXECUTE ON SCHEMA::marts TO [{user}]")
+    # The agent only ever reads curated marts and forecasts, never raw data or audit tables.
+    for schema in ("marts", "forecast"):
+        cur.execute(f"GRANT SELECT ON SCHEMA::{schema} TO [{user}]")
+        cur.execute(f"DENY INSERT, UPDATE, DELETE, ALTER, EXECUTE ON SCHEMA::{schema} TO [{user}]")

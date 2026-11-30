@@ -4,7 +4,7 @@ seeds:
   - name: french_public_holidays
     description: >
       French public holidays 2023-2028, generated from the same calendar as the ERP
-      simulator (src/liquidity/erp_simulator/business_calendar.py). Banks do not settle
+      simulator (src/liquidity/common/business_calendar.py). Banks do not settle
       on these days.
     config:
       column_types: {holiday_date: date, holiday_name: nvarchar(40)}

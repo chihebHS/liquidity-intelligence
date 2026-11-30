@@ -18,7 +18,7 @@ ask questions in plain language to agents whose answers are checked by an evalua
 | Contracts and quality | YAML contracts, quarantine, manifest checks, quality gate | same | done |
 | Warehouse | SQL Server 2022 container | Azure SQL Database serverless (free offer) | done |
 | Modelling | dbt (`dbt-sqlserver`): staging → intermediate → marts | same, Container Apps job | done |
-| Forecast | statsforecast 13-week baseline + scenarios | same | planned |
+| Forecast | receipts-and-disbursements engine, 4 scenarios, rolling backtest (`forecast` schema) | same | done |
 | Agents | LangGraph; SQL analyst (read-only marts), forecaster | same | planned |
 | LLM | Groq free tier (OpenAI-compatible API) | same | config ready |
 | Evaluation | pytest golden set, numeric tolerance, backtest MAPE, LLM judge | CI gate | planned |
@@ -30,4 +30,5 @@ ask questions in plain language to agents whose answers are checked by an evalua
 - `raw`: ERP and market data as loaded, one table per source table.
 - `staging`, `intermediate`: dbt cleaning and business logic.
 - `marts`: KPIs and facts exposed to users and agents (the agent login can only read here).
+- `forecast`: forecast runs, weekly cash by scenario and component, backtest metrics.
 - `audit`: ingestion runs, data-quality results, agent query log.

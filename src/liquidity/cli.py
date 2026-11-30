@@ -72,6 +72,50 @@ def _transform(args: argparse.Namespace) -> int:
     return 0 if run_dbt(get_settings(), [args.command_name, *args.dbt_args]) else 1
 
 
+def _forecast(args: argparse.Namespace) -> int:
+    from datetime import date as _date
+
+    from liquidity.forecast.data import History
+    from liquidity.forecast.engine import SCENARIOS, build_forecast
+    from liquidity.forecast.store import save_forecasts
+
+    settings = get_settings()
+    history = History.load(settings)
+    origin = _date.fromisoformat(args.origin) if args.origin else history.as_of
+    snap = history.snapshot(origin)
+    names = list(SCENARIOS) if args.scenario == "all" else [args.scenario]
+    forecasts = [build_forecast(snap, SCENARIOS[n], args.model) for n in names]
+    run_id = save_forecasts(settings, history.extract_id, forecasts, args.cash_buffer)
+    print(f"[forecast] origin {origin}, cash {snap.cash_eur:,.0f} EUR, run {run_id}")
+    for fc in forecasts:
+        w = fc.weekly
+        low = w.sort("closing_cash_eur").row(0, named=True)
+        print(
+            f"  {fc.scenario.name:<20} week 13 cash {w['closing_cash_eur'][-1]:>14,.0f}"
+            f"   low {low['closing_cash_eur']:>14,.0f} (week {low['week']})"
+        )
+    return 0
+
+
+def _backtest(args: argparse.Namespace) -> int:
+    from liquidity.forecast.backtest import run_backtest
+    from liquidity.forecast.data import History
+    from liquidity.forecast.store import save_backtest
+
+    settings = get_settings()
+    history = History.load(settings)
+    result = run_backtest(history, count=args.origins)
+    run_id = save_backtest(settings, history.extract_id, result)
+    print(f"[backtest] {result.metrics['origin'].n_unique()} origins, run {run_id}")
+    for row in result.summary.iter_rows(named=True):
+        print(
+            f"  {row['model']:<9} receipts WAPE {row['receipts_wape']:.1%}  payments WAPE "
+            f"{row['payments_wape']:.1%}  week-13 cash error {row['cash_ape_w13']:.1%} "
+            f"(bias {row['cash_bias_w13_eur']:+,.0f} EUR)"
+        )
+    return 0
+
+
 def _runs(args: argparse.Namespace) -> int:
     from liquidity.common.sql import connect
 
@@ -168,6 +212,22 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("command_name", nargs="?", default="build", help="dbt command (default: build)")
     p.add_argument("dbt_args", nargs=argparse.REMAINDER, help="extra dbt arguments")
     p.set_defaults(func=_transform)
+
+    p = sub.add_parser("forecast", help="13-week cash forecast with scenarios")
+    p.add_argument("--scenario", default="all")
+    p.add_argument("--model", default="seasonal", choices=["seasonal", "naive"])
+    p.add_argument("--origin", default=None, help="forecast date (default: extract date)")
+    p.add_argument(
+        "--cash-buffer",
+        type=float,
+        default=5_000_000.0,
+        help="minimum cash the treasurer wants to keep (EUR)",
+    )
+    p.set_defaults(func=_forecast)
+
+    p = sub.add_parser("backtest", help="rolling-origin backtest of the cash forecast")
+    p.add_argument("--origins", type=int, default=12)
+    p.set_defaults(func=_backtest)
 
     p = sub.add_parser("runs", help="show the latest ingestion runs")
     p.add_argument("--limit", type=int, default=15)
