@@ -15,6 +15,10 @@ dependencies = [
     "azure-identity>=1.17",
     "azure-storage-blob>=12.20",
     "pyodbc>=5.1",
+    "httpx>=0.29.0",
+    "tenacity>=9.2.1",
+    "truststore>=0.10.5",
+    "defusedxml>=0.7.1",
 ]
 
 [project.scripts]
@@ -29,6 +33,8 @@ dev = [
     "mypy>=1.10",
     "pre-commit>=3.7",
     "types-pyyaml>=6.0",
+    "azure-functions>=1.26.0",
+    "types-defusedxml>=0.7.0.20260504",
 ]
 
 [build-system]
@@ -52,6 +58,10 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF", "DTZ"]
 "src/liquidity/common/config.py" = ["S105"]
 # Synthetic data generator: reproducibility matters, not cryptographic randomness.
 "src/liquidity/erp_simulator/**" = ["S311"]
+# Dynamic SQL only interpolates identifiers that pass warehouse.ident() (a strict regex);
+# values always go through bound parameters.
+"src/liquidity/ingestion/warehouse.py" = ["S608"]
+"src/liquidity/ingestion/market.py" = ["S608"]
 
 [tool.mypy]
 python_version = "3.11"

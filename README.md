@@ -13,6 +13,8 @@ written and validated but not deployed by default
 - Architecture: [docs/architecture/overview.md](docs/architecture/overview.md)
 - Data: a simulated ERP for a fictitious French distributor, with ledger invariants
   tested on every commit ([ADR 0002](docs/adr/0002-synthetic-erp.md))
+- Ingestion: data contracts, quarantine, idempotent loads and audit trail
+  ([ADR 0003](docs/adr/0003-ingestion-contracts-quarantine.md))
 
 ## Quickstart
 
@@ -25,10 +27,33 @@ uv run liquidity simulate                        # ERP extract -> data/erp/2026-
 docker compose -f docker/compose.yaml up -d --wait
 uv run liquidity bootstrap                       # lake containers, database, schemas, agent login
 uv run liquidity doctor                          # connectivity check
+uv run liquidity ingest erp                      # extract -> landing, bronze, raw SQL (~45 s)
+uv run liquidity ingest market                   # ECB, FRED, Alpha Vantage, central bank news
+uv run liquidity runs                            # audit trail of the latest runs
 uv run pytest                                    # unit + integration tests
 ```
 
-Optional: copy `.env.example` to `.env` and add a free Groq API key to enable the agents.
+Copy `.env.example` to `.env` and add the free keys (Groq, FRED, Alpha Vantage). Without
+them the corresponding sources are skipped and the agents are disabled.
+
+To see the quarantine at work, generate an extract with defects:
+`uv run liquidity simulate --anomaly-rate 0.001 --out data/erp-dirty`, then
+`uv run liquidity ingest erp data/erp-dirty/2026-10-31`.
+
+## Ingestion
+
+| Source | Data | Cost |
+|---|---|---|
+| Simulated ERP | 12 tables, ~630 000 rows per extract | free |
+| ECB Data Portal | EUR reference FX rates (USD, GBP, CHF) | free, no key |
+| FRED | ECB deposit rate, Euribor 3M, French 10Y, euro HICP, euro high-yield, US 10Y, Brent, VIX | free key |
+| Alpha Vantage | copper and aluminium prices | free key, 25 calls/day |
+| ECB and Fed RSS | press releases and speeches | free, no key |
+
+Each source is checked against a YAML data contract (`contracts/`). Invalid rows go to
+quarantine with the broken rules; a bad extract is rejected as a whole; a table with more
+than 5 % bad rows stops the run. Re-running is always safe. Azure Functions triggers
+(`functions/`) wrap the same code for a scheduled cloud deployment.
 
 ## The simulated company
 
@@ -55,11 +80,14 @@ price inflation from September 2025.
 
 ```
 src/liquidity/
-  erp_simulator/   synthetic ERP: business processes, ledger, export
+  erp_simulator/   synthetic ERP: business processes, ledger, export, defect injection
+  ingestion/       contracts, validation, lake, warehouse loader, audit, market sources
   common/          settings, storage and SQL clients
   cli.py           `liquidity` command
 tests/unit/        fast tests (accounting invariants, money, calendar, export)
 tests/integration/ tests against the Docker stack
+contracts/         data contracts (YAML)
+functions/         Azure Functions triggers (not deployed by default)
 docker/            local emulator stack
 docs/              architecture and decision records (ADR)
 ```
@@ -67,7 +95,7 @@ docs/              architecture and decision records (ADR)
 ## Roadmap
 
 1. ✅ Foundation: repository, CI, local stack, ERP simulator
-2. Ingestion: ERP extract and market APIs → lake (contracts, quarantine, idempotence)
+2. ✅ Ingestion: ERP extract and market APIs → lake and warehouse (contracts, quarantine, idempotence)
 3. dbt models and financial KPIs, data tests
 4. 13-week cash forecast
 5. Agents: SQL analyst and forecaster (Groq)

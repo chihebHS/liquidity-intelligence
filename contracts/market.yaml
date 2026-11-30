@@ -1,0 +1,59 @@
+# Data contract for external market, macro and news data, after normalisation of each
+# API response into rows of strings. Enforced by the same validator as the ERP extract.
+
+contract: market
+version: 1.0.0
+owner: treasury-data@arvel.example
+schema_version: "1"
+
+tables:
+  ecb_fx_rates:
+    description: ECB euro foreign exchange reference rates (units of currency per EUR).
+    primary_key: [rate_date, currency]
+    row_checks: [not_after_as_of:rate_date]
+    columns:
+      - {name: rate_date, type: date, required: true}
+      - {name: currency, type: string, required: true, pattern: '^[A-Z]{3}$'}
+      - {name: rate_per_eur, type: decimal, precision: 12, scale: 6, required: true,
+         min: 0.000001}
+
+  macro_series:
+    description: FRED series metadata.
+    primary_key: [series_id]
+    columns:
+      - {name: series_id, type: string, required: true, max_length: 40}
+      - {name: title, type: string, required: true, max_length: 300}
+      - {name: units, type: string, required: true, max_length: 120}
+      - {name: frequency, type: string, required: true, max_length: 40}
+      - {name: last_updated, type: datetime, required: false}
+
+  macro_observations:
+    description: FRED observations. Missing values ('.') are dropped before validation.
+    primary_key: [series_id, observation_date]
+    row_checks: [not_after_as_of:observation_date]
+    columns:
+      - {name: series_id, type: string, required: true, references: macro_series.series_id}
+      - {name: observation_date, type: date, required: true}
+      # FRED publishes monthly averages with up to 14 decimals: keep them unrounded.
+      - {name: value, type: decimal, precision: 28, scale: 14, required: true}
+
+  commodity_prices:
+    description: Industrial metal prices driving the purchase cost of goods (Alpha Vantage).
+    primary_key: [commodity, price_date]
+    row_checks: [not_after_as_of:price_date]
+    columns:
+      - {name: commodity, type: string, required: true, enum: [COPPER, ALUMINUM]}
+      - {name: price_date, type: date, required: true}
+      - {name: value, type: decimal, precision: 28, scale: 14, required: true, min: 0}
+      - {name: unit, type: string, required: true, max_length: 60}
+
+  news_articles:
+    description: Central bank press releases and speeches (official RSS feeds).
+    primary_key: [article_id]
+    columns:
+      - {name: article_id, type: string, required: true, pattern: '^[0-9a-f]{32}$'}
+      - {name: feed, type: string, required: true, enum: [ecb_press, fed_press]}
+      - {name: published_at, type: datetime, required: true}
+      - {name: title, type: string, required: true, max_length: 500}
+      - {name: url, type: string, required: true, max_length: 1000, pattern: '^https://'}
+      - {name: summary, type: string, required: false, max_length: 4000}

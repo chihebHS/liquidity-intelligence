@@ -15,7 +15,9 @@ SCHEMAS = ("raw", "staging", "intermediate", "marts", "audit")
 def odbc_driver(preferred: str = "") -> str:
     if preferred:
         return preferred
-    found: list[str] = [d for d in pyodbc.drivers() if re.fullmatch(r"ODBC Driver \d+ for SQL Server", d)]
+    found: list[str] = [
+        d for d in pyodbc.drivers() if re.fullmatch(r"ODBC Driver \d+ for SQL Server", d)
+    ]
     if not found:
         raise RuntimeError(
             "No 'ODBC Driver NN for SQL Server' found. Install Microsoft ODBC Driver 18."

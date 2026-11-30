@@ -1,0 +1,3 @@
+# The deploy workflow builds the project wheel into functions/dist before publishing.
+azure-functions>=1.26
+./dist/liquidity_intelligence-0.1.0-py3-none-any.whl

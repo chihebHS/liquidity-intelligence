@@ -1,0 +1,206 @@
+# Data contract for the ERP extract (source system: arvel-erp).
+#
+# One entry per table. The ingestion layer enforces it row by row: rows that break a
+# column rule, a row check or a reference go to quarantine with the reasons; the rest
+# land in bronze and in the warehouse `raw` schema. A missing table, a missing column
+# or a checksum mismatch rejects the whole extract.
+#
+# Column types: string | int | date | decimal (with precision/scale).
+# `references: table.column` is checked against the same extract.
+# `row_checks` name functions registered in src/liquidity/ingestion/checks.py.
+
+contract: erp
+version: 1.0.0
+owner: finance-data@arvel.example
+schema_version: "1"   # major version of the extract's manifest schema_version
+
+tables:
+  chart_of_accounts:
+    description: General ledger accounts (French PCG subset).
+    primary_key: [account_number]
+    columns:
+      - {name: account_number, type: string, required: true, pattern: '^\d{6}$'}
+      - {name: account_name, type: string, required: true, max_length: 120}
+      - {name: statement, type: string, required: true, enum: [BS, PL]}
+      - {name: category, type: string, required: true, max_length: 40}
+      - {name: normal_balance, type: string, required: true, enum: [debit, credit]}
+
+  customers:
+    description: Customer master data.
+    primary_key: [customer_id]
+    columns:
+      - {name: customer_id, type: string, required: true, pattern: '^C\d{5}$'}
+      - {name: customer_name, type: string, required: true, max_length: 120}
+      - {name: country, type: string, required: true, pattern: '^[A-Z]{2}$'}
+      - {name: currency, type: string, required: true, enum: [EUR, USD, GBP, CHF]}
+      - {name: segment, type: string, required: true, enum: [strategic, core, long_tail]}
+      - {name: payment_terms_days, type: int, required: true, min: 0, max: 120}
+      - {name: credit_limit_eur, type: decimal, precision: 18, scale: 2, required: true, min: 0}
+      - {name: vat_rate, type: decimal, precision: 5, scale: 4, required: true, min: 0, max: 1}
+
+  suppliers:
+    description: Supplier master data.
+    primary_key: [supplier_id]
+    columns:
+      - {name: supplier_id, type: string, required: true, pattern: '^S\d{5}$'}
+      - {name: supplier_name, type: string, required: true, max_length: 120}
+      - {name: country, type: string, required: true, pattern: '^[A-Z]{2}$'}
+      - {name: currency, type: string, required: true, enum: [EUR, USD, GBP, CHF]}
+      - {name: category, type: string, required: true, max_length: 40}
+      - {name: payment_terms_days, type: int, required: true, min: 0, max: 120}
+      - {name: vat_rate, type: decimal, precision: 5, scale: 4, required: true, min: 0, max: 1}
+
+  ar_invoices:
+    description: Sales invoices (accounts receivable), status as of the extract date.
+    primary_key: [invoice_id]
+    row_checks: [due_on_or_after_issue, gross_is_net_plus_vat, gross_eur_is_net_plus_vat_eur,
+                 not_after_as_of:issue_date, write_off_consistent]
+    columns:
+      - {name: invoice_id, type: string, required: true, pattern: '^INV-\d{4}-\d{6}$'}
+      - {name: customer_id, type: string, required: true, references: customers.customer_id}
+      - {name: issue_date, type: date, required: true}
+      - {name: due_date, type: date, required: true}
+      - {name: currency, type: string, required: true, enum: [EUR, USD, GBP, CHF]}
+      - {name: net_amount, type: decimal, precision: 18, scale: 2, required: true, min: 0}
+      - {name: vat_amount, type: decimal, precision: 18, scale: 2, required: true, min: 0}
+      - {name: gross_amount, type: decimal, precision: 18, scale: 2, required: true, min: 0}
+      - {name: fx_rate, type: decimal, precision: 12, scale: 6, required: true, min: 0.000001}
+      - {name: net_amount_eur, type: decimal, precision: 18, scale: 2, required: true, min: 0}
+      - {name: vat_amount_eur, type: decimal, precision: 18, scale: 2, required: true, min: 0}
+      - {name: gross_amount_eur, type: decimal, precision: 18, scale: 2, required: true, min: 0}
+      - {name: status, type: string, required: true,
+         enum: [open, partially_paid, paid, written_off]}
+      - {name: written_off_date, type: date, required: false}
+      - {name: written_off_amount_eur, type: decimal, precision: 18, scale: 2, required: false,
+         min: 0}
+
+  ar_receipts:
+    description: Customer payments allocated to invoices.
+    primary_key: [receipt_id]
+    row_checks: [not_after_as_of:receipt_date]
+    columns:
+      - {name: receipt_id, type: string, required: true, pattern: '^RCP-\d{7}$'}
+      - {name: invoice_id, type: string, required: true, references: ar_invoices.invoice_id}
+      - {name: customer_id, type: string, required: true, references: customers.customer_id}
+      - {name: receipt_date, type: date, required: true}
+      - {name: currency, type: string, required: true, enum: [EUR, USD, GBP, CHF]}
+      - {name: amount, type: decimal, precision: 18, scale: 2, required: true, min: 0.01}
+      - {name: fx_rate, type: decimal, precision: 12, scale: 6, required: true, min: 0.000001}
+      - {name: amount_eur, type: decimal, precision: 18, scale: 2, required: true, min: 0.01}
+      - {name: cleared_amount_eur, type: decimal, precision: 18, scale: 2, required: true,
+         min: 0.01}
+      - {name: bank_tx_id, type: string, required: true,
+         references: bank_transactions.bank_tx_id}
+
+  ap_invoices:
+    description: Supplier invoices (accounts payable), status as of the extract date.
+    primary_key: [invoice_id]
+    row_checks: [due_on_or_after_invoice, gross_is_net_plus_vat, gross_eur_is_net_plus_vat_eur,
+                 not_after_as_of:invoice_date]
+    columns:
+      - {name: invoice_id, type: string, required: true, pattern: '^SIN-\d{4}-\d{6}$'}
+      - {name: supplier_id, type: string, required: true, references: suppliers.supplier_id}
+      - {name: supplier_invoice_ref, type: string, required: true, max_length: 40}
+      - {name: invoice_date, type: date, required: true}
+      - {name: due_date, type: date, required: true}
+      - {name: currency, type: string, required: true, enum: [EUR, USD, GBP, CHF]}
+      - {name: net_amount, type: decimal, precision: 18, scale: 2, required: true, min: 0}
+      - {name: vat_amount, type: decimal, precision: 18, scale: 2, required: true, min: 0}
+      - {name: gross_amount, type: decimal, precision: 18, scale: 2, required: true, min: 0}
+      - {name: fx_rate, type: decimal, precision: 12, scale: 6, required: true, min: 0.000001}
+      - {name: net_amount_eur, type: decimal, precision: 18, scale: 2, required: true, min: 0}
+      - {name: vat_amount_eur, type: decimal, precision: 18, scale: 2, required: true, min: 0}
+      - {name: gross_amount_eur, type: decimal, precision: 18, scale: 2, required: true, min: 0}
+      - {name: expense_account, type: string, required: true,
+         references: chart_of_accounts.account_number}
+      - {name: status, type: string, required: true, enum: [open, paid]}
+
+  ap_payments:
+    description: Supplier payments (payment runs).
+    primary_key: [payment_id]
+    row_checks: [not_after_as_of:payment_date]
+    columns:
+      - {name: payment_id, type: string, required: true, pattern: '^PAY-\d{7}$'}
+      - {name: invoice_id, type: string, required: true, references: ap_invoices.invoice_id}
+      - {name: supplier_id, type: string, required: true, references: suppliers.supplier_id}
+      - {name: payment_date, type: date, required: true}
+      - {name: currency, type: string, required: true, enum: [EUR, USD, GBP, CHF]}
+      - {name: amount, type: decimal, precision: 18, scale: 2, required: true, min: 0.01}
+      - {name: fx_rate, type: decimal, precision: 12, scale: 6, required: true, min: 0.000001}
+      - {name: amount_eur, type: decimal, precision: 18, scale: 2, required: true, min: 0.01}
+      - {name: cleared_amount_eur, type: decimal, precision: 18, scale: 2, required: true,
+         min: 0.01}
+      - {name: bank_tx_id, type: string, required: true,
+         references: bank_transactions.bank_tx_id}
+
+  gl_entries:
+    description: Double-entry general ledger lines. Entries must balance (checked in dbt).
+    primary_key: [entry_id, line_no]
+    row_checks: [one_sided_gl_line, not_after_as_of:posting_date]
+    columns:
+      - {name: entry_id, type: int, required: true, min: 1}
+      - {name: line_no, type: int, required: true, min: 1}
+      - {name: posting_date, type: date, required: true}
+      - {name: journal_code, type: string, required: true, enum: [AN, VE, AC, BQ, PA, OD]}
+      - {name: account_number, type: string, required: true,
+         references: chart_of_accounts.account_number}
+      - {name: debit_eur, type: decimal, precision: 18, scale: 2, required: true, min: 0}
+      - {name: credit_eur, type: decimal, precision: 18, scale: 2, required: true, min: 0}
+      - {name: currency, type: string, required: true, enum: [EUR, USD, GBP, CHF]}
+      - {name: amount_fx, type: decimal, precision: 18, scale: 2, required: true}
+      - {name: fx_rate, type: decimal, precision: 12, scale: 6, required: true, min: 0.000001}
+      - {name: source_type, type: string, required: true, max_length: 30}
+      - {name: source_id, type: string, required: true, max_length: 40}
+      - {name: description, type: string, required: false, max_length: 200}
+
+  bank_accounts:
+    description: Bank accounts and their opening balance.
+    primary_key: [bank_account_id]
+    columns:
+      - {name: bank_account_id, type: string, required: true, max_length: 20}
+      - {name: bank_name, type: string, required: true, max_length: 80}
+      - {name: currency, type: string, required: true, enum: [EUR, USD, GBP, CHF]}
+      - {name: opening_date, type: date, required: true}
+      - {name: opening_balance_eur, type: decimal, precision: 18, scale: 2, required: true}
+
+  bank_transactions:
+    description: Bank statement lines (signed, EUR).
+    primary_key: [bank_tx_id]
+    row_checks: [not_after_as_of:value_date, non_zero_amount]
+    columns:
+      - {name: bank_tx_id, type: string, required: true, pattern: '^BTX-\d{7}$'}
+      - {name: bank_account_id, type: string, required: true,
+         references: bank_accounts.bank_account_id}
+      - {name: value_date, type: date, required: true}
+      - {name: amount_eur, type: decimal, precision: 18, scale: 2, required: true}
+      - {name: counterparty, type: string, required: true, max_length: 120}
+      - {name: reference, type: string, required: true, max_length: 40}
+      - {name: description, type: string, required: false, max_length: 200}
+      - {name: category, type: string, required: true,
+         enum: [customer_receipt, supplier_payment, payroll, rent, tax, debt_service,
+                bank_fees]}
+
+  fx_rates:
+    description: ERP daily reference rates (foreign currency units per EUR).
+    primary_key: [rate_date, currency]
+    columns:
+      - {name: rate_date, type: date, required: true}
+      - {name: currency, type: string, required: true, enum: [USD, GBP, CHF]}
+      - {name: rate_per_eur, type: decimal, precision: 12, scale: 6, required: true,
+         min: 0.000001}
+
+  credit_facilities:
+    description: Committed financing lines.
+    primary_key: [facility_id]
+    columns:
+      - {name: facility_id, type: string, required: true, max_length: 20}
+      - {name: facility_type, type: string, required: true,
+         enum: [term_loan, revolving_credit_facility]}
+      - {name: lender, type: string, required: true, max_length: 80}
+      - {name: currency, type: string, required: true, enum: [EUR, USD, GBP, CHF]}
+      - {name: limit_eur, type: decimal, precision: 18, scale: 2, required: true, min: 0}
+      - {name: drawn_eur, type: decimal, precision: 18, scale: 2, required: true, min: 0}
+      - {name: interest_rate, type: string, required: true, max_length: 40}
+      - {name: commitment_fee_bps, type: int, required: true, min: 0}
+      - {name: maturity_date, type: date, required: true}
+      - {name: as_of, type: date, required: true}

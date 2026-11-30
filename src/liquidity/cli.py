@@ -22,6 +22,68 @@ def _simulate(args: argparse.Namespace) -> int:
         f"{len(result.ar_invoices)} sales invoices, {len(result.ap_invoices)} supplier "
         f"invoices, {len(result.ledger.lines)} GL lines -> {out}"
     )
+    if args.anomaly_rate:
+        from liquidity.erp_simulator.anomalies import inject_anomalies
+
+        injected = inject_anomalies(out, rate=args.anomaly_rate, seed=args.seed)
+        print(
+            f"[simulate] injected {sum(injected.values())} data-quality defects: {dict(injected)}"
+        )
+    return 0
+
+
+def _ingest_erp(args: argparse.Namespace) -> int:
+    from liquidity.ingestion.erp import ingest_extract
+
+    try:
+        run = ingest_extract(get_settings(), Path(args.path), force=args.force)
+    except Exception as exc:
+        print(f"[ingest erp] FAILED: {type(exc).__name__}: {exc}")
+        return 2
+    print(f"[ingest erp] {run.status} run={run.run_id} {run.message}")
+    for t in run.tables:
+        flag = f"  quarantined={t.rows_quarantined} {t.rule_counts}" if t.rows_quarantined else ""
+        print(f"  {t.dataset:<28} in={t.rows_in:>7} loaded={t.rows_loaded:>7}{flag}")
+    return 0
+
+
+def _ingest_market(args: argparse.Namespace) -> int:
+    from liquidity.ingestion.market import ingest_source, sources
+
+    settings = get_settings()
+    failed = 0
+    for source in sources(settings):
+        if args.source not in ("all", source.name):
+            continue
+        try:
+            run = ingest_source(settings, source)
+        except Exception as exc:
+            failed += 1
+            print(f"[ingest market] {source.name}: FAILED {type(exc).__name__}: {exc}")
+            continue
+        loaded = ", ".join(f"{t.dataset}={t.rows_loaded}" for t in run.tables)
+        print(f"[ingest market] {source.name}: {run.status} {run.message} {loaded}")
+    return 1 if failed else 0
+
+
+def _runs(args: argparse.Namespace) -> int:
+    from liquidity.common.sql import connect
+
+    with connect(get_settings()) as conn:
+        rows = (
+            conn.cursor()
+            .execute(
+                "SELECT TOP (?) started_at, pipeline, source, status, rows_in, rows_valid,"
+                " rows_quarantined, message FROM audit.ingestion_runs ORDER BY started_at DESC",
+                args.limit,
+            )
+            .fetchall()
+        )
+    for r in rows:
+        print(
+            f"{r[0]:%Y-%m-%d %H:%M} {r[1]:<7} {r[2]:<32} {r[3]:<10} in={r[4] or 0:>7}"
+            f" valid={r[5] or 0:>7} quarantined={r[6] or 0:>5} {(r[7] or '')[:60]}"
+        )
     return 0
 
 
@@ -74,7 +136,31 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--seed", type=int, default=42)
     p.add_argument("--as-of", type=date.fromisoformat, default=date(2026, 10, 31))
     p.add_argument("--scale", type=float, default=1.0)
+    p.add_argument(
+        "--anomaly-rate",
+        type=float,
+        default=0.0,
+        help="inject data-quality defects in ~this share of rows (e.g. 0.001)",
+    )
     p.set_defaults(func=_simulate)
+
+    ingest = sub.add_parser("ingest", help="load a source into the lake and warehouse")
+    ingest_sub = ingest.add_subparsers(dest="source_kind", required=True)
+    p = ingest_sub.add_parser("erp", help="ingest an ERP extract directory")
+    p.add_argument("path", nargs="?", default="data/erp/2026-10-31")
+    p.add_argument("--force", action="store_true", help="reload even if already loaded")
+    p.set_defaults(func=_ingest_erp)
+    p = ingest_sub.add_parser("market", help="incremental market, macro and news ingestion")
+    p.add_argument(
+        "--source",
+        default="all",
+        choices=["all", "ecb", "fred", "alpha_vantage", "central_bank_news"],
+    )
+    p.set_defaults(func=_ingest_market)
+
+    p = sub.add_parser("runs", help="show the latest ingestion runs")
+    p.add_argument("--limit", type=int, default=15)
+    p.set_defaults(func=_runs)
 
     sub.add_parser("bootstrap", help="create lake containers, database, schemas").set_defaults(
         func=_bootstrap

@@ -35,7 +35,9 @@ class StorageSettings(BaseModel):
 
     connection_string: SecretStr = SecretStr(AZURITE_CONNECTION_STRING)
     account_name: str | None = None
-    containers: list[str] = Field(default_factory=lambda: ["landing", "bronze", "quarantine"])
+    containers: list[str] = Field(
+        default_factory=lambda: ["erp-drop", "landing", "bronze", "quarantine"]
+    )
 
     @property
     def account_url(self) -> str:

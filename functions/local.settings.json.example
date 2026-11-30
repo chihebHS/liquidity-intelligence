@@ -1,0 +1,9 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "FUNCTIONS_WORKER_RUNTIME": "python",
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "LIQ_ENV": "local",
+    "LIQ_CONTRACTS_DIR": "../contracts"
+  }
+}

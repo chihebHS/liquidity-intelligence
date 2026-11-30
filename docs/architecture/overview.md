@@ -12,11 +12,11 @@ ask questions in plain language to agents whose answers are checked by an evalua
 
 | Stage | Local (free) | Azure (Terraform, deployed manually) | Status |
 |---|---|---|---|
-| Sources | ERP simulator; Alpha Vantage, FRED, ECB APIs | same | ERP done |
-| Ingestion | Python jobs, Azure Functions Core Tools | Azure Functions (timer, Durable) | planned |
-| Lake (landing / bronze / quarantine) | Azurite | ADLS Gen2 | containers ready |
-| Contracts and quality | Pydantic contracts, quarantine, manifest checks | same | planned |
-| Warehouse | SQL Server 2022 container | Azure SQL Database serverless (free offer) | schemas ready |
+| Sources | ERP simulator; ECB, FRED, Alpha Vantage, ECB/Fed RSS | same | done |
+| Ingestion | `liquidity ingest` CLI | Azure Functions (timer and blob triggers) | done |
+| Lake (landing / bronze / quarantine) | Azurite | ADLS Gen2 | done |
+| Contracts and quality | YAML contracts, quarantine, manifest checks, quality gate | same | done |
+| Warehouse | SQL Server 2022 container | Azure SQL Database serverless (free offer) | raw + audit loaded |
 | Modelling | dbt (`dbt-sqlserver`): staging → intermediate → marts | same, Container Apps job | planned |
 | Forecast | statsforecast 13-week baseline + scenarios | same | planned |
 | Agents | LangGraph; SQL analyst (read-only marts), forecaster | same | planned |
