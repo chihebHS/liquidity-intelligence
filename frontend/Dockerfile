@@ -11,6 +11,11 @@ ENV NEXT_TELEMETRY_DISABLED=1
 RUN npx next build
 
 FROM node:24.11-alpine3.22
+# Security updates for the base system; npm, corepack and yarn are build tools the
+# standalone server never uses, so they leave the runtime image (and its attack surface).
+RUN apk upgrade --no-cache \
+    && rm -rf /usr/local/lib/node_modules/npm /usr/local/lib/node_modules/corepack /opt/yarn-* \
+       /usr/local/bin/npm /usr/local/bin/npx /usr/local/bin/corepack /usr/local/bin/yarn /usr/local/bin/yarnpkg
 WORKDIR /app
 ENV NODE_ENV=production \
     NEXT_TELEMETRY_DISABLED=1 \
