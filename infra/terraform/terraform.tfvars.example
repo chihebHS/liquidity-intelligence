@@ -3,6 +3,7 @@
 location           = "francecentral"
 prefix             = "liq"
 image              = "ghcr.io/<github-owner>/liquidity-intelligence:latest"
+web_image          = "ghcr.io/<github-owner>/liquidity-intelligence-web:latest"
 budget_start       = "2026-12-01"
 monthly_budget_eur = 10
 alert_emails       = ["you@example.com"]

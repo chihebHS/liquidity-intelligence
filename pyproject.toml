@@ -26,16 +26,12 @@ dependencies = [
     "opentelemetry-api>=1.45.2",
     "opentelemetry-sdk>=1.45.2",
     "azure-monitor-opentelemetry-exporter>=1.0.0b59",
+    "fastapi>=0.165.0",
+    "uvicorn[standard]>=0.55.0",
 ]
 
 [project.scripts]
 liquidity = "liquidity.cli:main"
-
-[project.optional-dependencies]
-ui = [
-    "altair>=6.3.0",
-    "streamlit>=1.67.0",
-]
 
 [dependency-groups]
 dev = [
@@ -70,7 +66,6 @@ select = ["E", "F", "W", "I", "B", "UP", "S", "SIM", "RUF", "DTZ"]
 # Typographic spaces and minus signs are the point of these grounding tests.
 "tests/unit/test_agent_guardrails.py" = ["S101", "RUF001"]
 # French user interface: typographic minus signs and dashes are intended.
-"src/liquidity/ui/app.py" = ["RUF001"]
 # Azurite's development key and the local SQL Server password are public, documented defaults.
 "src/liquidity/common/config.py" = ["S105"]
 # Synthetic data generator: reproducibility matters, not cryptographic randomness.

@@ -21,11 +21,30 @@ jobs:
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           enable-cache: true
-      - run: uv sync --locked --all-extras
+      - run: uv sync --locked
       - run: uv run ruff format --check .
       - run: uv run ruff check .
       - run: uv run mypy src
       - run: uv run pytest -m "not integration" --cov --cov-report=term-missing
+
+  frontend:
+    name: web interface (lint, types, build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npx prettier --check "src/**/*.{ts,tsx,css}"
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npx next build
 
   integration:
     name: integration tests (emulator stack)
@@ -36,7 +55,7 @@ jobs:
       - uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
           enable-cache: true
-      - run: uv sync --locked --all-extras
+      - run: uv sync --locked
       - name: Microsoft ODBC Driver 18
         run: |
           if ! odbcinst -q -d | grep -q "ODBC Driver 18"; then

@@ -24,7 +24,7 @@ ask questions in plain language to agents whose answers are checked by an evalua
 | Evaluation | 26-question golden set, deterministic scores, Qwen judge, backtest; record/replay | gate (`liquidity eval --gate`) | done |
 | Observability | JSON logs with trace ids, OpenTelemetry spans (GenAI conventions) | Application Insights, Log Analytics | done |
 | Security | read-only agent login, SQL guard, prompt-injection classifier, secrets in `.env` | two managed identities, Key Vault, Entra-only SQL | done (Azure not deployed) |
-| Interface | Streamlit (`liquidity ui`) | Container App, scale to zero | done |
+| Interface | Next.js web app (`frontend/`) over FastAPI (`liquidity api`) | Container App (web + API sidecar), scale to zero | done |
 
 ## Warehouse schemas
 

@@ -244,7 +244,8 @@ locals {
   available_secrets = { for env, name in local.secret_env : env => name if lookup(local.secrets, name, "") != "" }
 }
 
-# The interface: scales to zero when nobody uses it.
+# The interface: the Next.js server (public ingress) and the Python API as a sidecar in the
+# same replica, reachable only on localhost. Scales to zero when nobody uses it.
 resource "azurerm_container_app" "ui" {
   name                         = "ca-${local.name}-ui"
   container_app_environment_id = azurerm_container_app_environment.main.id
@@ -273,7 +274,7 @@ resource "azurerm_container_app" "ui" {
 
   ingress {
     external_enabled = true
-    target_port      = 8501
+    target_port      = 3000
     transport        = "auto"
     traffic_weight {
       latest_revision = true
@@ -285,10 +286,26 @@ resource "azurerm_container_app" "ui" {
     min_replicas = 0
     max_replicas = 1
     container {
-      name   = "ui"
-      image  = var.image
-      cpu    = 0.5
-      memory = "1Gi"
+      name   = "web"
+      image  = var.web_image
+      cpu    = 0.25
+      memory = "0.5Gi"
+      env {
+        name  = "LIQUIDITY_API_URL"
+        value = "http://localhost:8030"
+      }
+      liveness_probe {
+        transport = "HTTP"
+        port      = 3000
+        path      = "/healthz"
+      }
+    }
+    container {
+      name    = "api"
+      image   = var.image
+      cpu     = 0.5
+      memory  = "1Gi"
+      command = ["liquidity", "api", "--host", "127.0.0.1", "--port", "8030"]
       dynamic "env" {
         for_each = local.common_env
         content {
@@ -306,11 +323,6 @@ resource "azurerm_container_app" "ui" {
       env {
         name        = "APPLICATIONINSIGHTS_CONNECTION_STRING"
         secret_name = "appinsights-connection"
-      }
-      liveness_probe {
-        transport = "HTTP"
-        port      = 8501
-        path      = "/_stcore/health"
       }
     }
   }

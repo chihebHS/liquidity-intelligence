@@ -15,9 +15,15 @@ variable "prefix" {
 }
 
 variable "image" {
-  description = "Container image for the interface and the jobs (built by the image workflow)."
+  description = "Python image for the API and the jobs (built by the image workflow)."
   type        = string
   default     = "ghcr.io/owner/liquidity-intelligence:latest"
+}
+
+variable "web_image" {
+  description = "Next.js image for the web interface (built by the image workflow)."
+  type        = string
+  default     = "ghcr.io/owner/liquidity-intelligence-web:latest"
 }
 
 variable "groq_api_key" {

@@ -1,10 +1,18 @@
 name: image
 
-# Builds the application image and publishes it to GitHub Container Registry (free).
+# Builds the two images and publishes them to GitHub Container Registry (free):
+# the Python image (API and scheduled jobs) and the Next.js web interface.
 on:
   push:
     branches: [main]
-    paths: ["src/**", "dbt/**", "contracts/**", "functions/**", "Dockerfile", "uv.lock"]
+    paths:
+      - "src/**"
+      - "dbt/**"
+      - "contracts/**"
+      - "functions/**"
+      - "Dockerfile"
+      - "uv.lock"
+      - "frontend/**"
   workflow_dispatch:
 
 permissions:
@@ -13,7 +21,18 @@ permissions:
 
 jobs:
   build:
+    name: build ${{ matrix.name }}
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: python
+            context: .
+            image: ghcr.io/${{ github.repository }}
+          - name: web
+            context: frontend
+            image: ghcr.io/${{ github.repository }}-web
     steps:
       - uses: actions/checkout@v5
       - uses: docker/setup-buildx-action@v3
@@ -25,22 +44,22 @@ jobs:
       - id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ghcr.io/${{ github.repository }}
+          images: ${{ matrix.image }}
           tags: |
             type=sha,format=long
             type=raw,value=latest
       - uses: docker/build-push-action@v6
         with:
-          context: .
+          context: ${{ matrix.context }}
           push: true
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=${{ matrix.name }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.name }}
       - name: Vulnerability scan (Trivy)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: ghcr.io/${{ github.repository }}:sha-${{ github.sha }}
+          image-ref: ${{ matrix.image }}:sha-${{ github.sha }}
           severity: CRITICAL
           ignore-unfixed: true
           exit-code: "1"

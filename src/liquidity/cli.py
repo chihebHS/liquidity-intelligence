@@ -197,24 +197,11 @@ def _eval(args: argparse.Namespace) -> int:
     return 0
 
 
-def _ui(args: argparse.Namespace) -> int:
-    import subprocess
+def _api(args: argparse.Namespace) -> int:
+    import uvicorn
 
-    app = Path(__file__).parent / "ui" / "app.py"
-    cmd = [
-        sys.executable,
-        "-m",
-        "streamlit",
-        "run",
-        str(app),
-        "--server.port",
-        str(args.port),
-        "--server.headless",
-        "true",
-        "--browser.gatherUsageStats",
-        "false",
-    ]
-    return subprocess.call(cmd)  # noqa: S603  (fixed argument list, no shell)
+    uvicorn.run("liquidity.api.app:app", host=args.host, port=args.port, log_level="info")
+    return 0
 
 
 def _runs(args: argparse.Namespace) -> int:
@@ -359,9 +346,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--gate", action="store_true", help="exit 1 if a threshold is missed")
     p.set_defaults(func=_eval)
 
-    p = sub.add_parser("ui", help="start the web interface (Streamlit)")
-    p.add_argument("--port", type=int, default=8501)
-    p.set_defaults(func=_ui)
+    p = sub.add_parser("api", help="start the API used by the web interface (frontend/)")
+    p.add_argument("--host", default="127.0.0.1")
+    p.add_argument("--port", type=int, default=8030)
+    p.set_defaults(func=_api)
 
     p = sub.add_parser("runs", help="show the latest ingestion runs")
     p.add_argument("--limit", type=int, default=15)

@@ -1,7 +1,8 @@
-# One image for every workload: the web interface (default command), the scheduled jobs
-# (ingestion, dbt, forecast, treasury note) and ad-hoc CLI use.
+# One image for every Python workload: the API behind the web interface (default command),
+# the scheduled jobs (ingestion, dbt, forecast, treasury note) and ad-hoc CLI use. The web
+# interface itself is a separate Next.js image (frontend/Dockerfile).
 #   docker build -t liquidity-intelligence .
-#   docker run -p 8501:8501 --env-file .env -e LIQ_SQL__SERVER=host.docker.internal \
+#   docker run -p 8030:8030 --env-file .env -e LIQ_SQL__SERVER=host.docker.internal \
 #     liquidity-intelligence
 #   docker run --env-file .env liquidity-intelligence liquidity forecast
 FROM python:3.11.18-slim-bookworm
@@ -30,13 +31,13 @@ COPY --from=ghcr.io/astral-sh/uv:0.9.26 /uv /usr/local/bin/uv
 WORKDIR /app
 # Dependencies first: this layer is cached until uv.lock changes.
 COPY pyproject.toml uv.lock .python-version README.md ./
-RUN uv sync --locked --no-dev --extra ui --no-install-project
+RUN uv sync --locked --no-dev --no-install-project
 
 COPY src ./src
 COPY contracts ./contracts
 COPY dbt ./dbt
 COPY functions ./functions
-RUN uv sync --locked --no-dev --extra ui \
+RUN uv sync --locked --no-dev \
     && rm -rf dbt/target dbt/logs
 
 # Non-root runtime user. dbt writes its compiled artefacts under /tmp.
@@ -50,7 +51,8 @@ ENV PATH="/app/.venv/bin:${PATH}" \
     LIQ_SQL__DRIVER="ODBC Driver 18 for SQL Server" \
     DBT_TARGET_PATH=/tmp/dbt-target \
     DBT_LOG_PATH=/tmp/dbt-logs
-EXPOSE 8501
+EXPOSE 8030
+# Liveness only: /api/health also checks the database, which may legitimately be paused.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s \
-    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8501/_stcore/health')"
-CMD ["liquidity", "ui", "--port", "8501"]
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8030/api/openapi.json')"
+CMD ["liquidity", "api", "--host", "0.0.0.0", "--port", "8030"]

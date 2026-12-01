@@ -44,10 +44,13 @@ They are exported to Application Insights when its connection string is present 
 no-ops otherwise. Logs are JSON lines carrying the trace id, so a log line and its trace
 can be joined.
 
-**Interface**: Streamlit, in French, for the CFO office. Pages: treasury and the 13-week
-forecast by scenario, working capital and margin, customer risk, the analyst agent, the
-treasury note, and data quality and operations. Business data is read with the
-read-only agent login; only the operations page reads the audit schema.
+**Interface**: Next.js (App Router, React Server Components, TypeScript, Tailwind CSS,
+GSAP), in French, for the CFO office; it replaced a first Streamlit version. Pages:
+treasury and the 13-week forecast by scenario, working capital and margin, customer risk,
+the analyst agent, the treasury note, and data quality and operations. Pages render on
+the Next.js server from a FastAPI layer (`liquidity api`); on Azure both run in one
+Container App, the API as a sidecar reachable only on localhost. Business data is read
+with the read-only agent login; only the operations page reads the audit schema.
 
 ## Estimated cost (francecentral, list prices, order of magnitude)
 

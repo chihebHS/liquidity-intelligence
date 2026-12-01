@@ -47,7 +47,8 @@ uv run liquidity backtest                        # accuracy over 12 past origins
 uv run liquidity ask "Quel est le DSO actuel ?" --show-sql   # analyst agent (Groq key)
 uv run liquidity brief --language fr             # weekly treasury note (forecaster agent)
 uv run liquidity eval --mode replay --gate       # evaluation from recordings, offline
-uv sync --extra ui && uv run liquidity ui        # web interface on http://localhost:8501
+uv run liquidity api                             # API for the web interface on :8030
+npm --prefix frontend ci && npm --prefix frontend run dev   # web interface on :3020
 uv run pytest                                    # unit + integration tests
 ```
 
@@ -158,26 +159,34 @@ offline, for free, in seconds.
 
 ## Interface
 
-A French Streamlit interface for the CFO office (`liquidity ui`):
+A French web interface for the CFO office in `frontend/`: Next.js (App Router, React
+Server Components), TypeScript, Tailwind CSS and GSAP, responsive and accessible (keyboard
+navigation, screen-reader tables behind every chart, `prefers-reduced-motion`). Pages are
+rendered on the Next.js server from a small FastAPI layer (`liquidity api`); the browser
+never reaches the API or the database.
 
-- **Trésorerie**: position, liquidity, DSO, BFR, and the 13-week forecast for the four
-  scenarios against the cash buffer.
-- **BFR et rentabilité**: DSO, DPO, DIO, revenue and gross margin over time.
-- **Risque clients**: aging buckets and customers by risk level, with the reasons.
+- **Trésorerie**: today's cash and liquidity, then the 13-week forecast for the four
+  scenarios against the cash buffer; pick a week to see the flows behind it.
+- **BFR et rentabilité**: the operating cycle (stock, customer and supplier days, cash
+  conversion cycle), its history, revenue, EBITDA and gross margin.
+- **Risque clients**: receivables aging, customers by risk level with search, sorting and
+  the reasons for each flag.
 - **Analyste**: questions to the SQL agent, with the query, the rows and the grounding
-  verdict.
-- **Note de trésorerie**: the latest note written by the forecaster agent.
+  verdict (through a Server Action).
+- **Note de trésorerie**: the latest note written by the forecaster agent, with its
+  table of contents and figure check.
 - **Qualité et opérations**: the evaluation gate, ingestion runs, failed data-quality
   rules and agent activity.
 
 ## Operations and cloud
 
-- One container image (`Dockerfile`) for the interface and every job, with ODBC Driver
-  18, run as a non-root user.
+- Two container images, both run as a non-root user: the Python image (`Dockerfile`,
+  with ODBC Driver 18) for the API and every job, and the Next.js image
+  (`frontend/Dockerfile`, standalone server) for the interface.
 - OpenTelemetry traces for ingestion, dbt, forecasts, agents and every LLM call (model and
   tokens), exported to Application Insights on Azure; JSON logs that carry the trace id.
-- `infra/terraform`: lake, SQL serverless, Key Vault, Container Apps (interface plus
-  scheduled jobs), monitoring, two managed identities (platform and read-only agent), and
+- `infra/terraform`: lake, SQL serverless, Key Vault, Container Apps (the interface,
+  with the API as a localhost sidecar, plus scheduled jobs), monitoring, two managed identities (platform and read-only agent), and
   a budget alert. Checked by `fmt`, `validate` and a Trivy scan; deployed only through the
   manual, approval-gated `deploy` workflow (OIDC, no stored Azure secret).
 
@@ -212,7 +221,7 @@ src/liquidity/
   forecast/        point-in-time data, forecast engine, scenarios, backtest, storage
   agents/          LLM client, catalog, SQL guard, grounding, analyst and forecaster graphs
   evaluation/      golden-set scoring, LLM judge, gate, report
-  ui/              Streamlit interface
+  api/             FastAPI layer behind the web interface
   common/          settings, storage and SQL clients
   cli.py           `liquidity` command
 tests/unit/        fast tests (accounting invariants, money, calendar, export)
@@ -221,6 +230,7 @@ contracts/         data contracts (YAML)
 evals/             golden questions, thresholds, recorded LLM responses
 dbt/               dbt project: staging, intermediate, marts, reconciliation tests
 functions/         Azure Functions triggers (not deployed by default)
+frontend/          web interface (Next.js, TypeScript, Tailwind CSS, GSAP)
 docker/            local emulator stack
 infra/             Terraform for Azure, SQL grants script
 docs/              architecture and decision records (ADR)

@@ -26,6 +26,7 @@ env:
   ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
   ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
   TF_VAR_image: ghcr.io/${{ github.repository }}:sha-${{ github.sha }}
+  TF_VAR_web_image: ghcr.io/${{ github.repository }}-web:sha-${{ github.sha }}
   TF_VAR_budget_start: ${{ vars.BUDGET_START }}
   TF_VAR_alert_emails: ${{ vars.ALERT_EMAILS }}
   TF_VAR_groq_api_key: ${{ secrets.GROQ_API_KEY }}

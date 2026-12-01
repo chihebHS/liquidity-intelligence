@@ -19,3 +19,4 @@ dbt/target
 dbt/logs
 dbt/.user.yml
 functions/local.settings.json
+frontend

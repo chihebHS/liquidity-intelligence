@@ -1,0 +1,119 @@
+@import "tailwindcss";
+
+/*
+  Liquidity Intelligence design system ("dawn", light only).
+  Calm, clear and trustworthy: an off-white canvas, white floating cards with generous
+  radii and soft shadows, deep navy for reliability and a soft sunrise orange for what
+  needs attention. The hero carries a light dawn gradient (mist blue to soft peach). Inflows are steel blue, outflows orange: the palette stays within
+  the navy-to-sunrise range instead of generic green and red.
+*/
+:root {
+    --paper: #f8f9fb;
+    --surface: #ffffff;
+    --surface-sunk: #eef2f6;
+    --ink: #0a1a33;
+    --ink-muted: #335669;
+    --ink-faint: #56707f;
+    --line: #e3e9ef;
+    --line-strong: #c9d5df;
+
+    --ledger: #0a265b; /* navy: brand, base case */
+    --ledger-strong: #02040d;
+    --ledger-tint: #e8eef6;
+    --on-ledger: #ffffff;
+    --sidebar: #ffffff;
+    --on-sidebar: #0a1a33;
+
+    --steel: #1b6393;
+    --sky: #4d9bbb;
+    --mist: #a9c8d4;
+    --sunrise: #d57833;
+    --sunrise-ink: #a3561c; /* orange dark enough for small text */
+    --sunrise-tint: #fbeee3;
+
+    --inflow: #1b6393;
+    --outflow: #a3561c;
+    --buffer: #335669;
+
+    --scenario-base: #0a265b;
+    --scenario-late: #4d9bbb;
+    --scenario-sales: #1b6393;
+    --scenario-default: #d57833;
+
+    --focus: #1b6393;
+    --radius-panel: 20px;
+    --radius-control: 12px;
+    --shadow-float: 0 1px 2px rgb(10 38 91 / 0.04), 0 12px 32px -12px rgb(10 38 91 / 0.14);
+    --dawn:
+        radial-gradient(70% 90% at 100% 100%, rgb(213 120 51 / 0.28) 0%, rgb(213 120 51 / 0) 60%),
+        radial-gradient(60% 80% at 0% 0%, rgb(77 155 187 / 0.22) 0%, rgb(77 155 187 / 0) 60%),
+        linear-gradient(120deg, #eaf2f7 0%, #f3f6f9 45%, #f9ece2 100%);
+}
+
+@theme inline {
+    --color-paper: var(--paper);
+    --color-surface: var(--surface);
+    --color-surface-sunk: var(--surface-sunk);
+    --color-ink: var(--ink);
+    --color-ink-muted: var(--ink-muted);
+    --color-ink-faint: var(--ink-faint);
+    --color-line: var(--line);
+    --color-line-strong: var(--line-strong);
+    --color-ledger: var(--ledger);
+    --color-ledger-strong: var(--ledger-strong);
+    --color-ledger-tint: var(--ledger-tint);
+    --color-on-ledger: var(--on-ledger);
+    --color-sidebar: var(--sidebar);
+    --color-on-sidebar: var(--on-sidebar);
+    --color-steel: var(--steel);
+    --color-sky: var(--sky);
+    --color-mist: var(--mist);
+    --color-sunrise: var(--sunrise);
+    --color-sunrise-ink: var(--sunrise-ink);
+    --color-sunrise-tint: var(--sunrise-tint);
+    --color-inflow: var(--inflow);
+    --color-outflow: var(--outflow);
+    --color-buffer: var(--buffer);
+    --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+    --font-serif: var(--font-instrument), Georgia, serif;
+    --font-display: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+    --radius-panel: var(--radius-panel);
+    --radius-control: var(--radius-control);
+    --shadow-float: var(--shadow-float);
+}
+
+html {
+    color-scheme: light;
+    background: var(--paper);
+    color: var(--ink);
+    -webkit-text-size-adjust: 100%;
+}
+
+body {
+    font-family: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+    font-size: 15px;
+    line-height: 1.55;
+}
+
+/* One visible, consistent focus ring for keyboard users. */
+:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: 6px;
+}
+
+.figure {
+    font-variant-numeric: tabular-nums lining-nums;
+}
+
+.dawn {
+    background: var(--dawn);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        transition-duration: 0.01ms !important;
+    }
+}
