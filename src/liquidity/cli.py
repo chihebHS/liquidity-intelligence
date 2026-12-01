@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from collections.abc import Callable
 from datetime import date
@@ -330,7 +331,8 @@ def build_parser() -> argparse.ArgumentParser:
 
     p = sub.add_parser("brief", help="write the weekly treasury note (forecaster agent)")
     p.add_argument("--language", default="fr", choices=["fr", "en"])
-    p.add_argument("--out", default="data/reports")
+    # The container image runs read-only except /tmp: it sets LIQ_REPORTS_DIR there.
+    p.add_argument("--out", default=os.environ.get("LIQ_REPORTS_DIR", "data/reports"))
     p.set_defaults(func=_brief)
 
     p = sub.add_parser("eval", help="evaluate the agents and the forecast against the gate")

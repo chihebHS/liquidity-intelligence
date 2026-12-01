@@ -6,8 +6,11 @@ table in ADR 0008). A budget alert is created with the stack.
 
 ## 0. Prerequisites (once)
 
-- Azure subscription (Azure for Students works; some regions are restricted, keep
-  `francecentral` or try `westeurope`).
+- Azure subscription. Azure for Students works but limits regions twice: a policy lists
+  the allowed regions (`az policy assignment list`), and Azure SQL refuses student
+  subscriptions in some of them. Check SQL before choosing `location`:
+  `az rest --method get --url "https://management.azure.com/subscriptions/<id>/providers/Microsoft.Sql/locations/<region>/capabilities?api-version=2021-11-01&include=supportedEditions" --query status`
+  must say `Available`. The full demo was run in `spaincentral` on December 1, 2026.
 - Azure CLI, logged in: `az login`.
 - The application image published by the `image` workflow:
   `ghcr.io/<owner>/liquidity-intelligence:<tag>` (make the package public, or add
@@ -66,8 +69,10 @@ Every job starts with `liquidity bootstrap`, which creates the missing warehouse
 (idempotent). The grants script creates the two schemas the agent reads, so it can run
 on an empty database.
 
-Open `terraform output -raw ui_url`. The interface scales to zero, so the first visit
-takes a few seconds.
+Open `terraform output -raw ui_url`. The interface scales to zero; its first start pulls
+the Python image (about 500 MB, several minutes), so a new revision can be scaled back to
+zero before it ever starts. For a demo, keep one replica while you test:
+`az containerapp update -g $RG -n <ui app> --min-replicas 1`.
 
 ## 4. Observe
 

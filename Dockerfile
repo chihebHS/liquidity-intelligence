@@ -58,7 +58,8 @@ ENV PATH="/app/.venv/bin:${PATH}" \
     LIQ_CONTRACTS_DIR=/app/contracts \
     LIQ_SQL__DRIVER="ODBC Driver 18 for SQL Server" \
     DBT_TARGET_PATH=/tmp/dbt-target \
-    DBT_LOG_PATH=/tmp/dbt-logs
+    DBT_LOG_PATH=/tmp/dbt-logs \
+    LIQ_REPORTS_DIR=/tmp/reports
 EXPOSE 8030
 # Liveness only: /api/health also checks the database, which may legitimately be paused.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s \
