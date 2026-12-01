@@ -25,8 +25,6 @@ env:
   ARM_CLIENT_ID: ${{ vars.AZURE_CLIENT_ID }}
   ARM_TENANT_ID: ${{ vars.AZURE_TENANT_ID }}
   ARM_SUBSCRIPTION_ID: ${{ vars.AZURE_SUBSCRIPTION_ID }}
-  TF_VAR_image: ghcr.io/${{ github.repository }}:sha-${{ github.sha }}
-  TF_VAR_web_image: ghcr.io/${{ github.repository }}-web:sha-${{ github.sha }}
   TF_VAR_budget_start: ${{ vars.BUDGET_START }}
   TF_VAR_alert_emails: ${{ vars.ALERT_EMAILS }}
   TF_VAR_groq_api_key: ${{ secrets.GROQ_API_KEY }}
@@ -52,6 +50,11 @@ jobs:
             backend "azurerm" {}
           }
           TF
+      - name: Images built for this commit (registry names are lowercase)
+        run: |
+          repo="${GITHUB_REPOSITORY,,}"
+          echo "TF_VAR_image=ghcr.io/${repo}:sha-${GITHUB_SHA}" >> "$GITHUB_ENV"
+          echo "TF_VAR_web_image=ghcr.io/${repo}-web:sha-${GITHUB_SHA}" >> "$GITHUB_ENV"
       - name: Allow this runner through the lake and Key Vault firewalls
         run: echo "TF_VAR_deployer_ip_ranges=[\"$(curl -fsS https://api.ipify.org)\"]" >> "$GITHUB_ENV"
       - run: >

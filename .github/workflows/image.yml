@@ -42,10 +42,15 @@ jobs:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
+      # Registry names must be lowercase; github.repository keeps the owner's capitals.
+      - id: ref
+        run: echo "image=${IMAGE,,}" >> "$GITHUB_OUTPUT"
+        env:
+          IMAGE: ${{ matrix.image }}
       - id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ${{ matrix.image }}
+          images: ${{ steps.ref.outputs.image }}
           tags: |
             type=sha,format=long
             type=raw,value=latest
@@ -64,7 +69,7 @@ jobs:
           TRIVY_SKIP_JAVA_DB_UPDATE: "true"
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: ${{ matrix.image }}:sha-${{ github.sha }}
+          image-ref: ${{ steps.ref.outputs.image }}:sha-${{ github.sha }}
           scanners: vuln
           severity: CRITICAL
           ignore-unfixed: true
