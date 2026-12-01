@@ -72,8 +72,17 @@ resource "azurerm_subnet" "apps" {
   name                 = "snet-apps"
   resource_group_name  = azurerm_resource_group.main.name
   virtual_network_name = azurerm_virtual_network.main.name
-  address_prefixes     = ["10.40.0.0/23"] # consumption environment needs a /23
+  address_prefixes     = ["10.40.0.0/23"]
   service_endpoints    = ["Microsoft.Storage", "Microsoft.KeyVault", "Microsoft.Sql"]
+
+  # Container Apps environments (workload profiles) require a subnet delegated to them.
+  delegation {
+    name = "container-apps"
+    service_delegation {
+      name    = "Microsoft.App/environments"
+      actions = ["Microsoft.Network/virtualNetworks/subnets/join/action"]
+    }
+  }
 }
 
 # ----------------------------------------------------------------------- lake
@@ -169,9 +178,10 @@ locals {
 }
 
 resource "azurerm_key_vault_secret" "api" {
-  for_each     = { for k, v in local.secrets : k => v if v != "" }
+  # Iterate over the names of the keys that are set; only "is it set" is made non-sensitive.
+  for_each     = toset([for k, v in local.secrets : k if nonsensitive(v != "")])
   name         = each.key
-  value        = each.value
+  value        = local.secrets[each.key]
   key_vault_id = azurerm_key_vault.main.id
   content_type = "api-key"
   depends_on   = [azurerm_role_assignment.deployer_secrets]
@@ -222,6 +232,12 @@ resource "azurerm_container_app_environment" "main" {
   log_analytics_workspace_id = azurerm_log_analytics_workspace.main.id
   infrastructure_subnet_id   = azurerm_subnet.apps.id
   tags                       = var.tags
+
+  # Serverless consumption profile only: billed per use, scales to zero.
+  workload_profile {
+    name                  = "Consumption"
+    workload_profile_type = "Consumption"
+  }
 }
 
 locals {
@@ -241,7 +257,7 @@ locals {
     LIQ_MARKET__FRED_API_KEY          = "fred-api-key"
     LIQ_MARKET__ALPHA_VANTAGE_API_KEY = "alpha-vantage-api-key"
   }
-  available_secrets = { for env, name in local.secret_env : env => name if lookup(local.secrets, name, "") != "" }
+  available_secrets = { for env, name in local.secret_env : env => name if nonsensitive(lookup(local.secrets, name, "") != "") }
 }
 
 # The interface: the Next.js server (public ingress) and the Python API as a sidecar in the

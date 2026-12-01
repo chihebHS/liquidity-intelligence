@@ -22,7 +22,8 @@ liquidity:
       port: 1433
       database: "{{ env_var('LIQ_SQL__DATABASE', 'liquidity') }}"
       schema: marts
-      authentication: ActiveDirectoryMsi
+      # DefaultAzureCredential: the managed identity named by AZURE_CLIENT_ID (platform)
+      authentication: auto
       encrypt: true
       trust_cert: false
       threads: 4
