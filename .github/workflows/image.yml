@@ -13,6 +13,7 @@ on:
       - "Dockerfile"
       - "uv.lock"
       - "frontend/**"
+      - ".github/workflows/image.yml"
   workflow_dispatch:
 
 permissions:
