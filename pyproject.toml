@@ -19,8 +19,8 @@ dependencies = [
     "tenacity>=9.2.1",
     "truststore>=0.10.5",
     "defusedxml>=0.7.1",
-    "dbt-core>=1.9,<1.11",
-    "dbt-sqlserver>=1.9",
+    "dbt-core>=1.12,<1.13",
+    "dbt-sqlserver>=1.12.3",
     "langgraph>=1.2.24",
     "sqlglot>=30.35.0",
     "opentelemetry-api>=1.45.2",
@@ -89,7 +89,7 @@ ignore_missing_imports = true
 testpaths = ["tests"]
 addopts = "-ra --strict-markers"
 filterwarnings = [
-    # dbt-core 1.10 still imports click's deprecated parser classes
+    # dbt-core still imports click's deprecated parser classes
     "ignore:.*parser.(OptionParser|ParsingState).* is deprecated:DeprecationWarning",
 ]
 markers = [

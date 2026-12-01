@@ -26,6 +26,14 @@ RUN apt-get update \
     && ACCEPT_EULA=Y apt-get install -y --no-install-recommends msodbcsql18 unixodbc \
     && apt-get purge -y curl gnupg && apt-get autoremove -y \
     && rm -rf /var/lib/apt/lists/*
+# The application runs from its own uv virtual environment: the base image's pip,
+# setuptools and wheel are never used, so they leave the image (and its CVE surface).
+RUN rm -rf /usr/local/lib/python3.11/site-packages/pip* \
+       /usr/local/lib/python3.11/site-packages/setuptools* \
+       /usr/local/lib/python3.11/site-packages/wheel* \
+       /usr/local/lib/python3.11/site-packages/_distutils_hack \
+       /usr/local/lib/python3.11/site-packages/distutils-precedence.pth \
+       /usr/local/bin/pip /usr/local/bin/pip3 /usr/local/bin/pip3.11 /usr/local/bin/wheel
 COPY --from=ghcr.io/astral-sh/uv:0.9.26 /uv /usr/local/bin/uv
 
 WORKDIR /app

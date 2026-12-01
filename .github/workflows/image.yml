@@ -71,6 +71,6 @@ jobs:
         with:
           image-ref: ${{ steps.ref.outputs.image }}:sha-${{ github.sha }}
           scanners: vuln
-          severity: CRITICAL
+          severity: CRITICAL,HIGH
           ignore-unfixed: true
           exit-code: "1"
