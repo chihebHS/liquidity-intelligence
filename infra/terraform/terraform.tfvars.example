@@ -6,3 +6,4 @@ image              = "ghcr.io/<github-owner>/liquidity-intelligence:latest"
 budget_start       = "2026-12-01"
 monthly_budget_eur = 10
 alert_emails       = ["you@example.com"]
+deployer_ip_ranges = ["203.0.113.10"] # your public IP: curl https://api.ipify.org

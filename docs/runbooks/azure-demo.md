@@ -23,6 +23,7 @@ cp terraform.tfvars.example terraform.tfvars      # image, budget start, alert e
 export TF_VAR_groq_api_key=...                    # API keys go to Key Vault, never to disk
 export TF_VAR_fred_api_key=...
 export TF_VAR_alpha_vantage_api_key=...
+export TF_VAR_deployer_ip_ranges="[\"$(curl -s https://api.ipify.org)\"]"  # firewalls deny all else
 terraform init
 terraform apply
 ```

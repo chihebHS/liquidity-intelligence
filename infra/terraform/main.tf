@@ -56,6 +56,26 @@ resource "azurerm_application_insights" "main" {
   tags                = var.tags
 }
 
+# -------------------------------------------------------------------- network
+# The Container Apps environment runs in this subnet. Service endpoints (free, unlike
+# private endpoints) let it reach the lake, Key Vault and SQL while those services deny
+# every other network by default.
+resource "azurerm_virtual_network" "main" {
+  name                = "vnet-${local.name}"
+  location            = azurerm_resource_group.main.location
+  resource_group_name = azurerm_resource_group.main.name
+  address_space       = ["10.40.0.0/16"]
+  tags                = var.tags
+}
+
+resource "azurerm_subnet" "apps" {
+  name                 = "snet-apps"
+  resource_group_name  = azurerm_resource_group.main.name
+  virtual_network_name = azurerm_virtual_network.main.name
+  address_prefixes     = ["10.40.0.0/23"] # consumption environment needs a /23
+  service_endpoints    = ["Microsoft.Storage", "Microsoft.KeyVault", "Microsoft.Sql"]
+}
+
 # ----------------------------------------------------------------------- lake
 resource "azurerm_storage_account" "lake" {
   name                            = "st${local.compact}lake"
@@ -70,6 +90,13 @@ resource "azurerm_storage_account" "lake" {
   min_tls_version                 = "TLS1_2"
   https_traffic_only_enabled      = true
   tags                            = var.tags
+
+  network_rules {
+    default_action             = "Deny"
+    bypass                     = ["AzureServices", "Logging", "Metrics"]
+    virtual_network_subnet_ids = [azurerm_subnet.apps.id]
+    ip_rules                   = var.deployer_ip_ranges # Terraform creates the containers
+  }
 
   blob_properties {
     delete_retention_policy {
@@ -112,6 +139,13 @@ resource "azurerm_key_vault" "main" {
   purge_protection_enabled   = false # demo environment, destroyed after use
   soft_delete_retention_days = 7
   tags                       = var.tags
+
+  network_acls {
+    default_action             = "Deny"
+    bypass                     = "AzureServices"
+    virtual_network_subnet_ids = [azurerm_subnet.apps.id]
+    ip_rules                   = var.deployer_ip_ranges # Terraform writes the secrets
+  }
 }
 
 resource "azurerm_role_assignment" "deployer_secrets" {
@@ -150,7 +184,7 @@ resource "azurerm_mssql_server" "main" {
   resource_group_name           = azurerm_resource_group.main.name
   version                       = "12.0"
   minimum_tls_version           = "1.2"
-  public_network_access_enabled = true # demo: Azure services only, see firewall rule
+  public_network_access_enabled = true # reachable only from the apps subnet (rule below)
   tags                          = var.tags
 
   azuread_administrator {
@@ -160,11 +194,12 @@ resource "azurerm_mssql_server" "main" {
   }
 }
 
-resource "azurerm_mssql_firewall_rule" "azure_services" {
-  name             = "allow-azure-services"
-  server_id        = azurerm_mssql_server.main.id
-  start_ip_address = "0.0.0.0"
-  end_ip_address   = "0.0.0.0"
+# Only the Container Apps subnet, not "all Azure services" (0.0.0.0), which would admit
+# any tenant's resources.
+resource "azurerm_mssql_virtual_network_rule" "apps" {
+  name      = "allow-apps-subnet"
+  server_id = azurerm_mssql_server.main.id
+  subnet_id = azurerm_subnet.apps.id
 }
 
 resource "azurerm_mssql_database" "warehouse" {
@@ -185,6 +220,7 @@ resource "azurerm_container_app_environment" "main" {
   location                   = azurerm_resource_group.main.location
   resource_group_name        = azurerm_resource_group.main.name
   log_analytics_workspace_id = azurerm_log_analytics_workspace.main.id
+  infrastructure_subnet_id   = azurerm_subnet.apps.id
   tags                       = var.tags
 }
 

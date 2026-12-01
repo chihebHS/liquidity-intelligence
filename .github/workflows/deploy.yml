@@ -51,6 +51,8 @@ jobs:
             backend "azurerm" {}
           }
           TF
+      - name: Allow this runner through the lake and Key Vault firewalls
+        run: echo "TF_VAR_deployer_ip_ranges=[\"$(curl -fsS https://api.ipify.org)\"]" >> "$GITHUB_ENV"
       - run: >
           terraform init -input=false
           -backend-config="resource_group_name=${{ vars.TFSTATE_RESOURCE_GROUP }}"

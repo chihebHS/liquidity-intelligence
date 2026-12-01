@@ -23,6 +23,7 @@ scan.
 | Interface | Container App, scale to zero, health probe | Pay only while someone uses it |
 | Scheduled work | Container Apps jobs: market data (weekdays), weekly pipeline (dbt, forecast, backtest, note), ERP ingestion (on demand) | One image for everything; no always-on compute |
 | Monitoring | Log Analytics (0.5 GB/day cap) and Application Insights | Traces and JSON logs |
+| Network | VNet with the Container Apps subnet; service endpoints to the lake, Key Vault and SQL; those three deny every other network (SQL no longer admits "all Azure services") | Least exposure at zero cost (private endpoints would cost ~7 EUR/month each) |
 | Cost control | Resource-group budget with e-mail alerts at 50 %, 90 % and 100 % (forecast) | Guardrail for a student credit |
 
 **Identities**: two user-assigned managed identities, the same split as locally. The
@@ -67,6 +68,10 @@ Hence the default: deploy for a demo, then `terraform destroy`.
 - Database users for the managed identities need a one-off T-SQL script
   (`infra/sql/grant_managed_identities.sql`): Terraform's azurerm provider cannot create
   contained database users.
+- The first CI run of the Trivy scan flagged the lake and Key Vault as open to all
+  networks (AZU-0012, AZU-0013, critical): fixed with the network design above. The
+  deployer's IP (workstation or CI runner) is the only other address allowed, so that
+  Terraform can create containers and secrets.
 - The Windows Terraform binary on the development machine could not start its provider
   plugins (most likely the antivirus). Validation runs in the official
   `hashicorp/terraform` container and in CI.

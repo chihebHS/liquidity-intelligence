@@ -39,6 +39,16 @@ variable "alpha_vantage_api_key" {
   default   = ""
 }
 
+variable "deployer_ip_ranges" {
+  description = <<-EOT
+    Public IPs allowed through the lake and Key Vault firewalls so that Terraform can
+    create containers and secrets (your workstation, or the CI runner: the deploy
+    workflow passes its own IP). Everything else is denied.
+  EOT
+  type        = list(string)
+  default     = []
+}
+
 variable "monthly_budget_eur" {
   description = "Budget alert threshold for the resource group (EUR per month)."
   type        = number
